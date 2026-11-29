@@ -15,6 +15,7 @@ import { FRAME_BORDER } from "./artworkShadow";
 import { canvasZ } from "./frameProfile";
 import { WALL_CLEARANCE, WALL_THICKNESS } from "./galleryLayout";
 import StaticInstances from "./StaticInstances";
+import CeilingPanels from "./CeilingPanels";
 import type { StaticInstance } from "./instanceMatrices";
 
 // Fill strength is set in sceneLighting.ts (the scene's single exposure dial), not here.
@@ -44,7 +45,7 @@ function getCeilingFixtureMaterial(spotColor: string) {
 
 /**
  * Lighting rig for the current exhibition room. Three layers:
- *  1. The ceiling fixtures — emissive discs that are ALSO the room's main, directional light, through
+ *  1. The ceiling fixtures — emissive discs and rectangular panels that are ALSO the room's main, directional light, through
  *     the analytic downlight term in ceilingLight.ts (floor pools, walls fading in below the ceiling,
  *     a lit and a shaded side on furniture). Not three.js lights: fixed cost, no recompiles.
  *  2. A dim themed ambient/hemisphere fill (sceneLighting.ts) — only there so corners never go black.
@@ -77,7 +78,12 @@ export default function GalleryLights() {
   // positions into the shared uniforms before the first frame. Uniforms are read at draw time, so no
   // material recompiles when the room changes.
   useLayoutEffect(() => {
-    const lights = ceilingLightsForLayout(layout.ceilingSpots, theme.ambientIntensity, layout.mezzanine);
+    const lights = ceilingLightsForLayout(
+      layout.ceilingSpots,
+      theme.ambientIntensity,
+      layout.mezzanine,
+      layout.ceilingPanels
+    );
     setCeilingLights(lights, theme.spotColor);
     // A mezzanine slab shadows the fixtures on its other side (always written: clears the previous room's).
     setCeilingSlab(layout.mezzanine);
@@ -139,6 +145,7 @@ export default function GalleryLights() {
       {/* Emissive fixture discs — the visible source of the analytic ceiling light (ceilingLight.ts). One
           instanced draw call for the whole ceiling (was one mesh + one geometry per fixture). */}
       <StaticInstances geometry={FIXTURE_DISC_GEOMETRY} material={getCeilingFixtureMaterial(theme.spotColor)} instances={fixtureDiscs} />
+      <CeilingPanels panels={layout.ceilingPanels} color={theme.spotColor} />
     </>
   );
 }

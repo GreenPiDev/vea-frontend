@@ -76,6 +76,7 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
       : undefined
   );
   const ceilingLights = useCeilingLightEditor(editing?.roomShape.ceilingLights);
+  const [ceilingLightsEnabled, setCeilingLightsEnabled] = useState(editing?.roomShape.ceilingLightsEnabled ?? true);
   const furniture = useFurnitureEditor(editing?.roomShape.furniture);
   const windows = useWindowEditor(editing?.roomShape.windows, editing?.roomShape.outdoor);
   const mezzanine = useMezzanineEditor(editing?.roomShape.kind === 'rectangle' ? editing.roomShape.mezzanine : undefined);
@@ -158,6 +159,7 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
             kind: 'rectangle' as const,
             width: lockedShape?.kind === 'rectangle' ? lockedShape.width : rectWidthCheck.value,
             depth: lockedShape?.kind === 'rectangle' ? lockedShape.depth : rectDepthCheck.value,
+            ceilingLightsEnabled,
             ceilingLights: ceilingLights.lights,
             furniture: hasMezzanine ? furniture.items : floorFurniture,
             ...windows.payload,
@@ -173,6 +175,7 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
               lockedShape?.kind === 'custom'
                 ? lockedShape.spawn
                 : { x: grid.spawnCell!.x, z: grid.spawnCell!.z, yaw: grid.spawnYaw },
+            ceilingLightsEnabled,
             ceilingLights: ceilingLights.lights,
             // No mezzanine in a drawn room: everything stands on the floor.
             furniture: floorFurniture,
@@ -334,7 +337,19 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
 
       {/* Not gated by isShapeLocked — ceiling fixtures/furniture are purely cosmetic and never
           derive a wallRunId, so they stay editable even on a template already used by an exhibition. */}
-      <CeilingLightEditor blueprint={liveBlueprint} editor={ceilingLights} />
+      <div className="flex flex-col gap-1 rounded-lg bg-brand-50 px-4 py-2 shadow-sm">
+        <label className="flex items-center gap-2 text-sm font-medium text-brand-800">
+          <input
+            type="checkbox"
+            checked={ceilingLightsEnabled}
+            onChange={(e) => setCeilingLightsEnabled(e.target.checked)}
+            className="h-4 w-4 accent-brand-700"
+          />
+          {t('ceilingLightsToggle')}
+        </label>
+        {!ceilingLightsEnabled && <p className="text-xs text-brand-500">{t('ceilingLightsOffHint')}</p>}
+      </div>
+      {ceilingLightsEnabled && <CeilingLightEditor blueprint={liveBlueprint} editor={ceilingLights} />}
       <FurnitureEditor blueprint={liveBlueprint} editor={furniture} assets={furnitureAssets ?? []} />
       {/* Windows are cosmetic like the furniture (never a wallRunId), so they stay editable on a shape-locked template too. */}
       <WindowEditor

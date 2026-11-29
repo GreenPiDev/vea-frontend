@@ -29,6 +29,7 @@ import {
   type SpawnOverride,
   type WallRunGeometry,
   type WallSpan,
+  type RoomLayout,
 } from "./galleryLayout";
 import type { MezzanineData } from "../../lib/api/domains/exhibitionTemplates";
 import { buildableMezzanine, mezzanineGroundRules, mezzanineSpecFor, mezzanineWallRuns, MEZZ_RUN_SUFFIX } from "./mezzanineTemplate";
@@ -501,6 +502,11 @@ export function adaptApiExhibition(exhibition: ApiExhibition, furnitureCatalog: 
   };
 }
 
+/** The room with no ceiling fixtures at all — placed, automatic and under-mezzanine ones alike. */
+function withoutCeilingLights(layout: RoomLayout): RoomLayout {
+  return { ...layout, ceilingSpots: [], ceilingPanels: [] };
+}
+
 /** Shared by adaptApiExhibition's backend-template branch and adaptExhibitionTemplate below — builds the renderable Exhibition shell from an ApiExhibitionTemplate, with whichever id/name/artworks the caller has (a real exhibition's own, or the template's own for an empty preview). */
 function exhibitionFromBackendTemplate(
   backendTemplate: ApiExhibitionTemplate,
@@ -526,6 +532,7 @@ function exhibitionFromBackendTemplate(
     outdoor: backendTemplate.roomShape.outdoor,
   };
   const windows = backendTemplate.roomShape.windows;
+  const lightsOn = backendTemplate.roomShape.ceilingLightsEnabled !== false;
   if (backendTemplate.roomShape.kind === "rectangle") {
     const { width, depth, ceilingLights, spawn } = backendTemplate.roomShape;
     // Rectangle templates normally render via roomSize alone (Scene.tsx computes
@@ -535,7 +542,7 @@ function exhibitionFromBackendTemplate(
     // `customLayout` field a custom-shaped room already uses (Scene.tsx's
     // `customLayout ?? buildRoomLayout(...)` fallback picks it up with no further
     // changes needed).
-    if (ceilingLights?.length || colliderInputs.length || windows?.length || mezz || spawn) {
+    if (!lightsOn || ceilingLights?.length || colliderInputs.length || windows?.length || mezz || spawn) {
       const layout = buildRoomLayout(
         [width, depth],
         backendTemplate.wallHeight,
@@ -545,7 +552,7 @@ function exhibitionFromBackendTemplate(
         mezzSpec,
         spawn
       );
-      return { ...base, customLayout: layout };
+      return { ...base, customLayout: lightsOn ? layout : withoutCeilingLights(layout) };
     }
     return { ...base, roomSize: [width, depth] };
   }
@@ -557,7 +564,7 @@ function exhibitionFromBackendTemplate(
     colliderInputs,
     windows
   );
-  return { ...base, custom: true, customLayout: layout };
+  return { ...base, custom: true, customLayout: lightsOn ? layout : withoutCeilingLights(layout) };
 }
 
 /**

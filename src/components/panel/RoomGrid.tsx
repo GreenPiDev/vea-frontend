@@ -9,6 +9,20 @@ interface RoomGridProps {
   wallColor: string;
 }
 
+/** Cell-boundary ruler along one side of the grid (1 cell = 1 m). */
+function GridRuler({ cells, side }: { cells: number; side: 'top' | 'bottom' | 'left' | 'right' }) {
+  return (
+    <div className={`exform-ruler exform-ruler-${side}`} aria-hidden>
+      {Array.from({ length: cells + 1 }, (_, i) => (
+        // +1 skips the grid's own 1px border, so a tick sits exactly on its cell boundary.
+        <span key={i} style={side === 'top' || side === 'bottom' ? { left: i * CELL_PX + 1 } : { top: i * CELL_PX + 1 }}>
+          {i}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Presentational half of the grid-drawing UI shared by ExhibitionForm.tsx's
  * "kendi salonumu çizeyim" room type and ExhibitionTemplateForm.tsx's
@@ -85,33 +99,39 @@ export default function RoomGrid({ editor, wallColor }: RoomGridProps) {
         )}
       </div>
 
-      <div className="exform-grid" style={{ gridTemplateColumns: `repeat(${gridCols}, ${CELL_PX}px)` }}>
-        {Array.from({ length: gridRows }).map((_, z) =>
-          Array.from({ length: gridCols }).map((_, x) => {
-            const isWall = wallCells.has(`${x},${z}`);
-            return (
-              <div
-                key={`${x},${z}`}
-                className={`exform-cell ${pickingSpawn && !isWall ? 'pickable' : ''}`}
-                style={isWall ? { background: wallColor } : undefined}
-                onMouseDown={() => handleCellDown(x, z)}
-                onMouseEnter={() => handleCellEnter(x, z)}
-              />
-            );
-          })
-        )}
-        {spawnCell && (
-          <div
-            className="exform-spawn"
-            style={{
-              left: spawnCell.x * CELL_PX,
-              top: spawnCell.z * CELL_PX,
-              transform: `rotate(${(-spawnYaw * 180) / Math.PI}deg)`,
-            }}
-          >
-            ▲
-          </div>
-        )}
+      <div className="exform-ruled">
+        <GridRuler cells={gridCols} side="top" />
+        <GridRuler cells={gridRows} side="left" />
+        <GridRuler cells={gridRows} side="right" />
+        <GridRuler cells={gridCols} side="bottom" />
+        <div className="exform-grid" style={{ gridTemplateColumns: `repeat(${gridCols}, ${CELL_PX}px)` }}>
+          {Array.from({ length: gridRows }).map((_, z) =>
+            Array.from({ length: gridCols }).map((_, x) => {
+              const isWall = wallCells.has(`${x},${z}`);
+              return (
+                <div
+                  key={`${x},${z}`}
+                  className={`exform-cell ${x % 5 === 0 && x > 0 ? 'major-x' : ''} ${z % 5 === 0 && z > 0 ? 'major-z' : ''} ${pickingSpawn && !isWall ? 'pickable' : ''}`}
+                  style={isWall ? { background: wallColor } : undefined}
+                  onMouseDown={() => handleCellDown(x, z)}
+                  onMouseEnter={() => handleCellEnter(x, z)}
+                />
+              );
+            })
+          )}
+          {spawnCell && (
+            <div
+              className="exform-spawn"
+              style={{
+                left: spawnCell.x * CELL_PX,
+                top: spawnCell.z * CELL_PX,
+                transform: `rotate(${(-spawnYaw * 180) / Math.PI}deg)`,
+              }}
+            >
+              ▲
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

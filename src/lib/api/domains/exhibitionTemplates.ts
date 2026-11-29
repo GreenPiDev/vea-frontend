@@ -18,6 +18,11 @@ import type { ExhibitionTheme } from '../../../components/3d/exhibitions';
 export interface CeilingLightPoint {
   x: number;
   z: number;
+  /** Omitted = a round spot. */
+  type?: 'spot' | 'panel';
+  /** Panel only: size along X / Z (m). */
+  width?: number;
+  depth?: number;
 }
 
 // Mirrors vea-api's exhibitions/dto/scene-config.dto.ts's FurniturePlacementDto.
@@ -78,6 +83,8 @@ export interface RectangleRoomShape {
   kind: 'rectangle';
   width: number;
   depth: number;
+  /** false = no ceiling lighting at all (placed fixtures are kept but not shown). Omitted = true. */
+  ceilingLightsEnabled?: boolean;
   /** Curator-placed ceiling fixtures (CeilingLightEditor.tsx). Omitted/empty falls back to galleryLayout.ts's auto-generated grid. */
   ceilingLights?: CeilingLightPoint[];
   /** Curator-placed furniture (FurnitureEditor.tsx). Omitted/empty means no furniture in the room. */
@@ -95,6 +102,8 @@ export interface CustomRoomShape {
   kind: 'custom';
   cells: { x: number; z: number }[];
   spawn: { x: number; z: number; yaw: number };
+  /** false = no ceiling lighting at all (placed fixtures are kept but not shown). Omitted = true. */
+  ceilingLightsEnabled?: boolean;
   /** Curator-placed ceiling fixtures (CeilingLightEditor.tsx). Omitted/empty falls back to galleryLayout.ts's auto-generated grid. */
   ceilingLights?: CeilingLightPoint[];
   /** Curator-placed furniture (FurnitureEditor.tsx). Omitted/empty means no furniture in the room. */

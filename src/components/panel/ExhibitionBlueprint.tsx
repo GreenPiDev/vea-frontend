@@ -8,6 +8,8 @@ import type { FurnitureDef } from '../3d/furniture';
 import { placeArtworksAlongWall, slideClamp } from '../3d/galleryLayout';
 import { openingSpansOnWall } from '../3d/windowOpenings';
 import { artworkDisplaySize } from '../3d/artworkDisplayScale';
+import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
+import { rulerMargin } from './blueprintScale';
 
 interface ExhibitionBlueprintProps {
   sceneConfig: ApiSceneConfig | null;
@@ -35,7 +37,8 @@ interface WallRunInfo {
   outward: -1 | 1;
 }
 
-const MARGIN = 1;
+/** Air between the walls and the ruler (m). */
+const RULER_PAD = 0.5;
 const WALL_STROKE = 0.15;
 const WALL_HIT_STROKE = 0.6;
 const THUMB_SIZE = 0.7;
@@ -161,10 +164,11 @@ export default function ExhibitionBlueprint({
 
   const { bounds, spawn, cells, furniture, windows, mezzanine } = blueprint;
   const wallRuns = allRunsOf(blueprint);
-  const minX = bounds.minX - MARGIN;
-  const minZ = bounds.minZ - MARGIN;
-  const width = bounds.maxX - bounds.minX + MARGIN * 2;
-  const depth = bounds.maxZ - bounds.minZ + MARGIN * 2;
+  const margin = rulerMargin(bounds.maxX - bounds.minX, RULER_PAD);
+  const minX = bounds.minX - margin;
+  const minZ = bounds.minZ - margin;
+  const width = bounds.maxX - bounds.minX + margin * 2;
+  const depth = bounds.maxZ - bounds.minZ + margin * 2;
 
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-brand-50 p-4 shadow-sm">
@@ -221,6 +225,8 @@ export default function ExhibitionBlueprint({
             </rect>
           </g>
         )}
+
+        <BlueprintGrid bounds={bounds} viewWidth={width} />
 
         {wallRuns.map((run, i) => {
           // Matches ExhibitionArtworkPlacement.tsx's wallNumbers map 1:1 —
@@ -402,6 +408,8 @@ export default function ExhibitionBlueprint({
           <circle r={0.35} className="fill-brand-900" />
           <polygon points="0,-0.9 0.35,-0.25 -0.35,-0.25" className="fill-brand-900" />
         </g>
+
+        <BlueprintRuler bounds={bounds} view={{ minX, minZ, width, depth }} />
       </svg>
       <p className="text-center text-xs text-brand-500">{t('blueprintSpawnHint')}</p>
       {onMoveArtwork && <p className="text-center text-xs text-brand-500">{t('blueprintDragHint')}</p>}

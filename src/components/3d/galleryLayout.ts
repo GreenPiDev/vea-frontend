@@ -45,6 +45,8 @@ export interface RoomLayout {
   walls: WallSegment[];
   colliders: ColliderBox[];
   ceilingSpots: [number, number, number][];
+  /** Curator-placed rectangular light panels (CeilingLightEditor.tsx). Absent/empty when the room has none. */
+  ceilingPanels?: CeilingPanel[];
   playerStart: [number, number, number];
   /** Initial camera yaw in radians (0 = facing -Z, matching Three.js's default camera forward). */
   playerStartYaw: number;
@@ -69,6 +71,31 @@ export interface CeilingLightPoint {
   z: number;
   /** Fixture height (m); default just under the ceiling. Fixtures under a mezzanine hang from its underside. */
   y?: number;
+  /** Omitted = "spot" (the round disc, every light stored before panels existed). */
+  type?: "spot" | "panel";
+  /** Panel only: size along X / Z (m). */
+  width?: number;
+  depth?: number;
+}
+
+/** A rectangular ceiling light panel: centre (x, y, z) and its size along X / Z (m). */
+export interface CeilingPanel {
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  depth: number;
+}
+
+/** Curator-placed fixtures sorted into round spots and rectangular panels, hung just under `wallHeight`. */
+function splitCeilingFixtures(lights: CeilingLightPoint[], wallHeight: number) {
+  const spots: [number, number, number][] = [];
+  const panels: CeilingPanel[] = [];
+  for (const { x, y = wallHeight - 0.1, z, type, width, depth } of lights) {
+    if (type === "panel" && width && depth) panels.push({ x, y, z, width, depth });
+    else spots.push([x, y, z]);
+  }
+  return { spots, panels };
 }
 
 /** A curator-placed furniture piece, resolved from a FurniturePlacement + its catalog footprint (see components/3d/furniture.ts) — room-local meters/radians, same coordinate space as GridCell/SpawnOverride. Only the half-extents are needed here; the model url/scale are render-only concerns backendAdapter.ts handles separately. */
@@ -137,10 +164,8 @@ export function buildRoomLayout(
   // auto-grid below, deliberately light on light count for FPS headroom on
   // modest devices — per-painting picture lights (pictureLight.ts) do the
   // highlighting either way; these discs also drive the ceiling-fixture light (ceilingLight.ts).
-  const ceilingSpots: [number, number, number][] = [];
-  if (ceilingLights?.length) {
-    for (const { x, y, z } of ceilingLights) ceilingSpots.push([x, y ?? H - 0.1, z]);
-  } else {
+  const { spots: ceilingSpots, panels: ceilingPanels } = splitCeilingFixtures(ceilingLights ?? [], H);
+  if (!ceilingLights?.length) {
     const cols = Math.min(3, Math.max(2, Math.round(W / 8)));
     const rows = Math.min(3, Math.max(2, Math.round(D / 8)));
     for (let i = 0; i < cols; i++) {
@@ -162,6 +187,7 @@ export function buildRoomLayout(
     walls,
     colliders: levels ? levels[0].colliders : colliders,
     ceilingSpots,
+    ceilingPanels,
     // Default: 2 m in front of the south wall, facing north. A curator-set spawn (template roomShape.spawn)
     // is kept SPAWN_WALL_MARGIN inside the walls, so a stale point from a since-shrunk room can't drop the
     // visitor into/behind a wall.
@@ -330,10 +356,8 @@ export function buildCustomRoomLayout(
   // only ever lets the curator click inside the drawn floor plan, see
   // CeilingLightEditor.tsx); otherwise the sparse auto-grid below, same density
   // rule as buildRoomLayout, skipped over any grid cell outside the footprint.
-  const ceilingSpots: [number, number, number][] = [];
-  if (ceilingLights?.length) {
-    for (const { x, y, z } of ceilingLights) ceilingSpots.push([x, y ?? wallHeight - 0.1, z]);
-  } else {
+  const { spots: ceilingSpots, panels: ceilingPanels } = splitCeilingFixtures(ceilingLights ?? [], wallHeight);
+  if (!ceilingLights?.length) {
     const cols = Math.min(3, Math.max(1, Math.round(W / 8)));
     const rows = Math.min(3, Math.max(1, Math.round(D / 8)));
     for (let i = 0; i < cols; i++) {
@@ -374,6 +398,7 @@ export function buildCustomRoomLayout(
     walls: wallRuns.map(({ id, position, size }) => ({ id, position, size })),
     colliders,
     ceilingSpots,
+    ceilingPanels,
     playerStart: [start.x + 0.5, EYE_HEIGHT, start.z + 0.5],
     playerStartYaw: spawnOverride?.yaw ?? 0,
     furniture,

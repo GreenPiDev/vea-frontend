@@ -13,11 +13,14 @@ import { loadGltfFromFile } from '../../lib/loadGltfBoundingBox';
 import { captureModelThumbnail } from '../../lib/captureModelThumbnail';
 import { ApiError } from '../../lib/api/client';
 import type { FurnitureEditorState } from './useFurnitureEditor';
+import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
+import { rulerMargin } from './blueprintScale';
 
 /** How far inside the slab's edge a mezzanine piece's centre must stay (the railing + half a bench). */
 const SLAB_INSET = 0.5;
 
-const MARGIN = 1;
+/** Air between the walls and the ruler (m). */
+const RULER_PAD = 0.5;
 const WALL_STROKE = 0.15;
 const HANDLE_RADIUS = 0.18;
 const HANDLE_OFFSET = 0.5;
@@ -231,10 +234,11 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
         }
       : null;
   const placeLevel: 0 | 1 = slab ? editor.newLevel : 0;
-  const fullMinX = bounds.minX - MARGIN;
-  const fullMinZ = bounds.minZ - MARGIN;
-  const fullWidth = bounds.maxX - bounds.minX + MARGIN * 2;
-  const fullDepth = bounds.maxZ - bounds.minZ + MARGIN * 2;
+  const margin = rulerMargin(bounds.maxX - bounds.minX, RULER_PAD);
+  const fullMinX = bounds.minX - margin;
+  const fullMinZ = bounds.minZ - margin;
+  const fullWidth = bounds.maxX - bounds.minX + margin * 2;
+  const fullDepth = bounds.maxZ - bounds.minZ + margin * 2;
   // Zoom shrinks the viewBox around the room's center, keeping the same
   // aspect ratio (so the style-driven aspectRatio below stays valid at any
   // zoom level) — large rooms otherwise render furniture icons too small to
@@ -589,6 +593,8 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
           </rect>
         )}
 
+        <BlueprintGrid bounds={bounds} viewWidth={width} />
+
         {wallRuns.map((run) => {
           const x1 = run.orientation === 'horizontal' ? run.start : run.fixed;
           const y1 = run.orientation === 'horizontal' ? run.fixed : run.start;
@@ -651,6 +657,7 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
             </g>
           );
         })}
+        <BlueprintRuler bounds={bounds} view={{ minX, minZ, width, depth }} />
       </svg>
       <p className="text-center text-xs text-brand-500">
         {editor.canAddMore ? t('furnitureEditorHint') : t('furnitureEditorMaxReached')}

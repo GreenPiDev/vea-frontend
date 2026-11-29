@@ -3,7 +3,13 @@ import * as THREE from "three";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useExhibition } from "./ExhibitionContext";
 import { EYE_HEIGHT, WALL_THICKNESS } from "./galleryLayout";
-import { ENVIRONMENT_INTENSITY, ENV_CEILING_COLOR_SCALE, ENV_CEILING_FIXTURE_INTENSITY, ENV_WINDOW_INTENSITY } from "./sceneLighting";
+import {
+  ENVIRONMENT_INTENSITY,
+  ENV_CEILING_COLOR_SCALE,
+  ENV_CEILING_FIXTURE_INTENSITY,
+  ENV_CEILING_PANEL_INTENSITY_SCALE,
+  ENV_WINDOW_INTENSITY,
+} from "./sceneLighting";
 import { windowViewRadiance } from "./windowLight";
 import { facing } from "./windowGeometry";
 import { findOutdoorPanorama } from "./outdoorPanoramas";
@@ -36,7 +42,7 @@ function scaled(color: string, factor: number) {
 export default function RoomEnvironment() {
   const { layout, exhibition } = useExhibition();
   const { theme } = exhibition;
-  const { room, wallHeight, ceilingSpots, windows } = layout;
+  const { room, wallHeight, ceilingSpots, ceilingPanels, windows } = layout;
   const [cx, cz] = room.center;
   // Inner wall faces — walls are centered on the footprint edge (see galleryLayout.ts).
   const w = room.size[0] - WALL_THICKNESS;
@@ -109,6 +115,17 @@ export default function RoomEnvironment() {
           intensity={ENV_CEILING_FIXTURE_INTENSITY}
           scale={CEILING_FIXTURE_RADIUS}
           // At the fixture's own height (spots hang 10 cm under their ceiling — a mezzanine's underside too).
+          position={[x - cx, y + 0.07 - EYE_HEIGHT, z - cz]}
+          rotation-x={Math.PI / 2}
+        />
+      ))}
+      {ceilingPanels?.map(({ x, y, z, width, depth }, i) => (
+        <Lightformer
+          key={`panel-${i}`}
+          form="rect"
+          color={theme.spotColor}
+          intensity={ENV_CEILING_FIXTURE_INTENSITY * ENV_CEILING_PANEL_INTENSITY_SCALE}
+          scale={[width, depth, 1]}
           position={[x - cx, y + 0.07 - EYE_HEIGHT, z - cz]}
           rotation-x={Math.PI / 2}
         />

@@ -12,8 +12,11 @@ import {
 } from '../3d/mezzanineTemplate';
 import MetresField from './MetresField';
 import type { MezzanineEditorState, MezzanineRefusal, MezzanineRoom } from './useMezzanineEditor';
+import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
+import { rulerMargin } from './blueprintScale';
 
-const MARGIN = 1;
+/** Air between the walls and the ruler (m). */
+const RULER_PAD = 0.5;
 const WALL_STROKE = 0.15;
 const WALL_HIT_STROKE = 0.8;
 
@@ -51,6 +54,9 @@ export default function MezzanineEditor({ size, wallHeight, windows, editor, loc
   const [W, D] = size;
   const m = editor.mezzanine;
   const plan = m ? blueprintMezzanine(m, size) : null;
+  const bounds = { minX: -W / 2, maxX: W / 2, minZ: -D / 2, maxZ: D / 2 };
+  const margin = rulerMargin(W, RULER_PAD);
+  const view = { minX: bounds.minX - margin, minZ: bounds.minZ - margin, width: W + margin * 2, depth: D + margin * 2 };
 
   const explain = (refusal: MezzanineRefusal | null) =>
     setNotice(
@@ -90,9 +96,9 @@ export default function MezzanineEditor({ size, wallHeight, windows, editor, loc
       <p className="text-sm font-medium text-brand-800">{t('mezzanineEditorTitle')}</p>
 
       <svg
-        viewBox={`${-W / 2 - MARGIN} ${-D / 2 - MARGIN} ${W + MARGIN * 2} ${D + MARGIN * 2}`}
+        viewBox={`${view.minX} ${view.minZ} ${view.width} ${view.depth}`}
         className="w-full max-w-md self-center"
-        style={{ aspectRatio: `${W + MARGIN * 2} / ${D + MARGIN * 2}` }}
+        style={{ aspectRatio: `${view.width} / ${view.depth}` }}
       >
         <defs>
           <pattern id="mezzanine-hatch" width={0.35} height={0.35} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -126,6 +132,8 @@ export default function MezzanineEditor({ size, wallHeight, windows, editor, loc
           </g>
         )}
 
+        <BlueprintGrid bounds={bounds} viewWidth={view.width} />
+
         {walls.map((w) => (
           <g key={w.id}>
             <line {...w} strokeWidth={WALL_STROKE} strokeLinecap="square" className={m?.wallId === w.id ? 'stroke-brand-900' : 'stroke-brand-700'} />
@@ -142,6 +150,8 @@ export default function MezzanineEditor({ size, wallHeight, windows, editor, loc
             )}
           </g>
         ))}
+
+        <BlueprintRuler bounds={bounds} view={view} />
       </svg>
 
       <p className="text-center text-xs text-brand-500">

@@ -21,10 +21,96 @@
   width: 22px;
   height: 22px;
   box-sizing: border-box;
-  border: 1px solid rgba(122, 90, 42, 0.12);
+  border: 1px solid rgba(122, 90, 42, 0.35);
   background: rgba(122, 90, 42, 0.03);
   cursor: pointer;
 }
+
+/* Every 5th grid line is heavier, for counting and aligning. */
+.exform-cell.major-x {
+  border-left: 2px solid rgba(122, 90, 42, 0.75);
+}
+
+.exform-cell.major-z {
+  border-top: 2px solid rgba(122, 90, 42, 0.75);
+}
+
+/* Grid with a ruler on each side. */
+.exform-ruled {
+  display: grid;
+  grid-template-areas:
+    ". top ."
+    "left grid right"
+    ". bottom .";
+  grid-template-columns: 26px max-content 26px;
+  grid-template-rows: 20px max-content 20px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.exform-ruled .exform-grid {
+  grid-area: grid;
+}
+
+.exform-ruler {
+  position: relative;
+  font-size: 10px;
+  color: #5c4320;
+  user-select: none;
+}
+
+.exform-ruler span {
+  position: absolute;
+  line-height: 1;
+}
+
+/* Tick mark between each number and the grid. */
+.exform-ruler span::after {
+  content: '';
+  position: absolute;
+  background: #7a5a2a;
+}
+
+.exform-ruler-top { grid-area: top; }
+.exform-ruler-bottom { grid-area: bottom; }
+.exform-ruler-left { grid-area: left; }
+.exform-ruler-right { grid-area: right; }
+
+.exform-ruler-top span,
+.exform-ruler-bottom span {
+  transform: translateX(-50%);
+}
+
+.exform-ruler-top span { bottom: 6px; }
+.exform-ruler-bottom span { top: 6px; }
+
+.exform-ruler-top span::after,
+.exform-ruler-bottom span::after {
+  left: 50%;
+  width: 1px;
+  height: 5px;
+}
+
+.exform-ruler-top span::after { top: calc(100% + 1px); }
+.exform-ruler-bottom span::after { bottom: calc(100% + 1px); }
+
+.exform-ruler-left span,
+.exform-ruler-right span {
+  transform: translateY(-50%);
+}
+
+.exform-ruler-left span { right: 7px; }
+.exform-ruler-right span { left: 7px; }
+
+.exform-ruler-left span::after,
+.exform-ruler-right span::after {
+  top: 50%;
+  width: 5px;
+  height: 1px;
+}
+
+.exform-ruler-left span::after { left: calc(100% + 2px); }
+.exform-ruler-right span::after { right: calc(100% + 2px); }
 
 .exform-cell.pickable {
   outline: 2px dashed #3f6fb8;

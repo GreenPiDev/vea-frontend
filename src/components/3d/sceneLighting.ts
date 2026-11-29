@@ -116,3 +116,13 @@ export const OUTDOOR_SUN_IRRADIANCE = 4;
  * interior seen through it. Negligible next to daylight on a sunny balcony, the main light on it at night.
  */
 export const OUTDOOR_ROOM_SPILL: [number, number, number] = [0.2, 0.16, 0.11];
+
+// Rectangular ceiling panels (ceilingLight.ts, GalleryLights.tsx, RoomEnvironment.tsx).
+/** Light a panel gives off, in round-spot equivalents per m² of its area … */
+export const CEILING_PANEL_SPOT_EQUIVALENT_PER_M2 = 1;
+/** … capped here, so a very large panel doesn't wash the room out. */
+export const CEILING_PANEL_MAX_SPOT_EQUIVALENT = 4;
+/** Glow of the panel diffuser's middle — far below a spot disc's 3: the same value over m² would glare and bloom heavily. */
+export const CEILING_PANEL_EMISSIVE_INTENSITY = 1.3;
+/** Panel brightness in the env map (reflections on glossy floors). */
+export const ENV_CEILING_PANEL_INTENSITY_SCALE = 0.4;

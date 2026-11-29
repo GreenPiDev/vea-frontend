@@ -21,9 +21,13 @@
 // Pure functions here are unit-tested (ceilingLight.test.ts); the GLSL mirrors ceilingIrradiance().
 
 import * as THREE from "three";
-import type { RoomLayout } from "./galleryLayout";
+import type { CeilingPanel, RoomLayout } from "./galleryLayout";
 import { isTouchPrimaryDevice } from "../../lib/navigationMode";
-import { CEILING_LIGHT_FLOOR_IRRADIANCE } from "./sceneLighting";
+import {
+  CEILING_LIGHT_FLOOR_IRRADIANCE,
+  CEILING_PANEL_MAX_SPOT_EQUIVALENT,
+  CEILING_PANEL_SPOT_EQUIVALENT_PER_M2,
+} from "./sceneLighting";
 import { WINDOW_LIGHT_FRAGMENT_DECL, windowLightUniforms } from "./windowLight";
 import { SUN_LIGHT_FRAGMENT_DECL, sunLightUniforms } from "./sunLight";
 import { SLAB_SHADOW_SOFTNESS, slabVisibility, type Mezzanine } from "./mezzanine";
@@ -59,21 +63,61 @@ export function fixturePower(height: number, floorIrradiance: number): number {
   return floorIrradiance * height * height;
 }
 
+/** Panel light samples are spaced no closer than this (m). */
+const PANEL_SAMPLE_SPACING = 1;
+
+/**
+ * Sample grid [columns, rows] approximating a rectangular panel with at most `budget` point lights: keeps
+ * splitting the axis with the longer cells while they are longer than PANEL_SAMPLE_SPACING.
+ */
+export function panelSampleGrid(width: number, depth: number, budget: number): [number, number] {
+  let nx = 1;
+  let nz = 1;
+  for (;;) {
+    const canX = width / (nx + 1) >= PANEL_SAMPLE_SPACING && (nx + 1) * nz <= budget;
+    const canZ = depth / (nz + 1) >= PANEL_SAMPLE_SPACING && nx * (nz + 1) <= budget;
+    if (canX && (!canZ || width / nx >= depth / nz)) nx++;
+    else if (canZ) nz++;
+    else return [nx, nz];
+  }
+}
+
+/** How many round spots' worth of light a panel gives off — grows with its area, within limits. */
+export function panelSpotEquivalent(width: number, depth: number): number {
+  const equivalent = width * depth * CEILING_PANEL_SPOT_EQUIVALENT_PER_M2;
+  return Math.min(Math.max(equivalent, 1), CEILING_PANEL_MAX_SPOT_EQUIVALENT);
+}
+
 /**
  * Ceiling fixtures of a layout as lights, scaled by the theme's own ambient level (dark rooms stay dark).
  * A fixture above a mezzanine is sized for the slab under it, not the room floor far below.
+ * A panel becomes a few point samples spread over its area; they share whatever shader slots the spots
+ * leave free, so panels don't raise the per-fragment cost beyond MAX_CEILING_LIGHTS.
  */
 export function ceilingLightsForLayout(
   ceilingSpots: RoomLayout["ceilingSpots"],
   themeAmbientIntensity: number,
-  mezzanine?: Pick<Mezzanine, "rect" | "top"> | null
+  mezzanine?: Pick<Mezzanine, "rect" | "top"> | null,
+  ceilingPanels: CeilingPanel[] = []
 ): CeilingLight[] {
   const floorIrradiance = CEILING_LIGHT_FLOOR_IRRADIANCE * (themeAmbientIntensity / REFERENCE_AMBIENT);
-  return ceilingSpots.map(([x, y, z]) => {
+  const lightAt = (x: number, y: number, z: number, share: number): CeilingLight => {
     const r = mezzanine?.rect;
     const overSlab = !!r && y > mezzanine!.top && x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ;
-    return { x, y, z, power: fixturePower(overSlab ? y - mezzanine!.top : y, floorIrradiance) };
-  });
+    return { x, y, z, power: share * fixturePower(overSlab ? y - mezzanine!.top : y, floorIrradiance) };
+  };
+  const lights = ceilingSpots.map(([x, y, z]) => lightAt(x, y, z, 1));
+  const budget = Math.max(1, Math.floor((MAX_CEILING_LIGHTS - lights.length) / Math.max(ceilingPanels.length, 1)));
+  for (const { x, y, z, width, depth } of ceilingPanels) {
+    const [nx, nz] = panelSampleGrid(width, depth, budget);
+    const share = panelSpotEquivalent(width, depth) / (nx * nz);
+    for (let i = 0; i < nx; i++) {
+      for (let j = 0; j < nz; j++) {
+        lights.push(lightAt(x + width * ((i + 0.5) / nx - 0.5), y, z + depth * ((j + 0.5) / nz - 0.5), share));
+      }
+    }
+  }
+  return lights;
 }
 
 /**

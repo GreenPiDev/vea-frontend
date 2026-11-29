@@ -12,8 +12,11 @@ import { WALL_THICKNESS } from '../3d/galleryLayout';
 import type { EditorWall, WindowEditorState } from './useWindowEditor';
 import type { MezzanineData } from '../../lib/api/domains/exhibitionTemplates';
 import { windowCrossesSlab } from '../3d/mezzanineTemplate';
+import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
+import { rulerMargin } from './blueprintScale';
 
-const MARGIN = 1.4;
+/** Air between the walls (or balconies) and the ruler — room for the sun marker (m). */
+const RULER_PAD = 1.4;
 const WALL_STROKE = 0.15;
 const WALL_HIT_STROKE = 0.7;
 const WINDOW_THICKNESS = 0.42;
@@ -69,7 +72,7 @@ export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine 
   const { bounds, wallRuns, cells } = blueprint;
   // Room around the plan for balconies sticking out of it (and the sun beyond).
   const balconyReach = Math.max(0, ...editor.windows.filter((w) => w.styleId === 'balcony').map((w) => clampBalconyDepth(w.balconyDepth)));
-  const margin = MARGIN + balconyReach;
+  const margin = rulerMargin(bounds.maxX - bounds.minX + balconyReach * 2, RULER_PAD) + balconyReach;
   const minX = bounds.minX - margin;
   const minZ = bounds.minZ - margin;
   const width = bounds.maxX - bounds.minX + margin * 2;
@@ -209,6 +212,8 @@ export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine 
           <rect x={bounds.minX} y={bounds.minZ} width={bounds.maxX - bounds.minX} height={bounds.maxZ - bounds.minZ} className="fill-brand-200" />
         )}
 
+        <BlueprintGrid bounds={bounds} viewWidth={width} />
+
         {wallRuns.map((run) => {
           const horizontal = run.orientation === 'horizontal';
           const [x1, y1, x2, y2] = horizontal
@@ -284,6 +289,8 @@ export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine 
             />
           );
         })}
+
+        <BlueprintRuler bounds={bounds} view={{ minX, minZ, width, depth }} />
 
         {sunMarker && (
           <g
