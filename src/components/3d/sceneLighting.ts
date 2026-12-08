@@ -119,9 +119,13 @@ export const OUTDOOR_ROOM_SPILL: [number, number, number] = [0.2, 0.16, 0.11];
 
 // Rectangular ceiling panels (ceilingLight.ts, GalleryLights.tsx, RoomEnvironment.tsx).
 /** Light a panel gives off, in round-spot equivalents per m² of its area … */
-export const CEILING_PANEL_SPOT_EQUIVALENT_PER_M2 = 1;
-/** … capped here, so a very large panel doesn't wash the room out. */
-export const CEILING_PANEL_MAX_SPOT_EQUIVALENT = 4;
+export const CEILING_PANEL_SPOT_EQUIVALENT_PER_M2 = 0.25;
+/**
+ * … capped here, so a very large panel doesn't wash the room out. Was 1 per m² / max 4 until 2026-12-08: six
+ * 3 × 4 m panels gave 24 spots' worth, the floor read blown-out and the sun patches through the windows vanished
+ * in it (user feedback) — 1.5 each was then a bit too dark, now 2.
+ */
+export const CEILING_PANEL_MAX_SPOT_EQUIVALENT = 2;
 /** Glow of the panel diffuser's middle — far below a spot disc's 3: the same value over m² would glare and bloom heavily. */
 export const CEILING_PANEL_EMISSIVE_INTENSITY = 1.3;
 /** Panel brightness in the env map (reflections on glossy floors). */

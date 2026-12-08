@@ -502,9 +502,12 @@ export function adaptApiExhibition(exhibition: ApiExhibition, furnitureCatalog: 
   };
 }
 
-/** The room with no ceiling fixtures at all — placed, automatic and under-mezzanine ones alike. */
-function withoutCeilingLights(layout: RoomLayout): RoomLayout {
-  return { ...layout, ceilingSpots: [], ceilingPanels: [] };
+/**
+ * The room with its ceiling fixtures hidden — placed, automatic and under-mezzanine ones alike. They stay in the
+ * layout so the room is lit exactly as with visible lamps; only the fixtures themselves aren't drawn.
+ */
+export function withHiddenCeilingFixtures(layout: RoomLayout): RoomLayout {
+  return { ...layout, ceilingFixturesHidden: true };
 }
 
 /** Shared by adaptApiExhibition's backend-template branch and adaptExhibitionTemplate below — builds the renderable Exhibition shell from an ApiExhibitionTemplate, with whichever id/name/artworks the caller has (a real exhibition's own, or the template's own for an empty preview). */
@@ -552,7 +555,7 @@ function exhibitionFromBackendTemplate(
         mezzSpec,
         spawn
       );
-      return { ...base, customLayout: lightsOn ? layout : withoutCeilingLights(layout) };
+      return { ...base, customLayout: lightsOn ? layout : withHiddenCeilingFixtures(layout) };
     }
     return { ...base, roomSize: [width, depth] };
   }
@@ -564,7 +567,7 @@ function exhibitionFromBackendTemplate(
     colliderInputs,
     windows
   );
-  return { ...base, custom: true, customLayout: lightsOn ? layout : withoutCeilingLights(layout) };
+  return { ...base, custom: true, customLayout: lightsOn ? layout : withHiddenCeilingFixtures(layout) };
 }
 
 /**

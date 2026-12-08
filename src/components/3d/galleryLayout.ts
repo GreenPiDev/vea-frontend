@@ -47,6 +47,14 @@ export interface RoomLayout {
   ceilingSpots: [number, number, number][];
   /** Curator-placed rectangular light panels (CeilingLightEditor.tsx). Absent/empty when the room has none. */
   ceilingPanels?: CeilingPanel[];
+  /**
+   * Template's "tavan lambaları" checkbox off: the fixtures (spots + panels) are not drawn and not in the env
+   * map, but they still light the room exactly as when visible (ceilingLight.ts reads ceilingSpots/Panels as
+   * usual) — the checkbox is cosmetic, the room's brightness must not change with it.
+   */
+  ceilingFixturesHidden?: boolean;
+  /** A drawn room's floor cells (1 m grid, cell = floor of x/z). Absent for rectangle rooms. */
+  floorCells?: GridCell[];
   playerStart: [number, number, number];
   /** Initial camera yaw in radians (0 = facing -Z, matching Three.js's default camera forward). */
   playerStartYaw: number;
@@ -399,6 +407,7 @@ export function buildCustomRoomLayout(
     colliders,
     ceilingSpots,
     ceilingPanels,
+    floorCells: cells.map(({ x, z }) => ({ x, z })),
     playerStart: [start.x + 0.5, EYE_HEIGHT, start.z + 0.5],
     playerStartYaw: spawnOverride?.yaw ?? 0,
     furniture,

@@ -218,8 +218,8 @@
 
   "blueprintTitle": "Room Blueprint",
   "blueprintSpawnHint": "The dark dot and arrow show the visitor's starting position and facing direction.",
-  "ceilingLightsToggle": "Ceiling lighting",
-  "ceilingLightsOffHint": "No ceiling lamps: the room is lit only by the artwork lights, windows and a dim ambient fill. Lamps you placed are kept.",
+  "ceilingLightsToggle": "Show ceiling lamps",
+  "ceilingLightsOffHint": "Ceiling lamps are hidden; the room stays as bright as with visible lamps. Lamps you placed are kept.",
   "ceilingLightEditorTitle": "Ceiling Lights",
   "ceilingLightEditorHint": "Click an empty spot to add a light, click a light to remove it. Leave empty for the room to light itself with an automatic grid.",
   "ceilingLightEditorRemoveHint": "Click to remove",

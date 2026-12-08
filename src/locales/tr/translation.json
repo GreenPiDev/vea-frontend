@@ -218,8 +218,8 @@
 
   "blueprintTitle": "Salon Krokisi",
   "blueprintSpawnHint": "Koyu nokta ve ok, ziyaretçinin başlangıç konumu ve bakış yönünü gösterir.",
-  "ceilingLightsToggle": "Tavan aydınlatması",
-  "ceilingLightsOffHint": "Tavan lambası olmayacak; salon yalnızca eser ışıkları, pencereler ve hafif ortam ışığıyla aydınlanır. Yerleştirdiğiniz lambalar saklanır.",
+  "ceilingLightsToggle": "Tavan lambalarını göster",
+  "ceilingLightsOffHint": "Tavan lambaları görünmez; salonun aydınlığı lambalar görünürkenki gibi kalır. Yerleştirdiğiniz lambalar saklanır.",
   "ceilingLightEditorTitle": "Tavan Işıkları",
   "ceilingLightEditorHint": "Boş bir yere tıklayarak ışık ekleyin, bir ışığa tıklayarak kaldırın. Boş bırakılırsa oda otomatik bir ızgarayla aydınlatılır.",
   "ceilingLightEditorRemoveHint": "Kaldırmak için tıklayın",

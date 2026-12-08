@@ -418,3 +418,39 @@ describe("artwork placement around windows", () => {
     expect(Math.abs(art.position[0])).toBeGreaterThan(1.5 + 0.3);
   });
 });
+
+describe("ceiling lamps hidden by the template checkbox", () => {
+  const template = (roomShape: ApiExhibitionTemplate["roomShape"]): ApiExhibitionTemplate => ({
+    id: "template-lamps",
+    organizationId: "org-1",
+    name: "Lamps",
+    roomShape,
+    wallHeight: 4,
+    wallColor: "#112233",
+    floorColor: "#445566",
+    ceilingColor: "#778899",
+    theme: TEST_THEME,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+  const lamps = [
+    { x: 1, z: 1 },
+    { x: -2, z: 0, type: "panel" as const, width: 3, depth: 4 },
+  ];
+
+  it("keeps the same fixtures (so the same light) and only marks them hidden — rectangle room", () => {
+    const on = adaptExhibitionTemplate(template({ kind: "rectangle", width: 10, depth: 10, ceilingLights: lamps }));
+    const off = adaptExhibitionTemplate(
+      template({ kind: "rectangle", width: 10, depth: 10, ceilingLights: lamps, ceilingLightsEnabled: false })
+    );
+    expect(on.customLayout!.ceilingFixturesHidden).toBeFalsy();
+    expect(off.customLayout!.ceilingFixturesHidden).toBe(true);
+    expect(off.customLayout!.ceilingSpots).toEqual(on.customLayout!.ceilingSpots);
+    expect(off.customLayout!.ceilingPanels).toEqual(on.customLayout!.ceilingPanels);
+  });
+
+  it("keeps the automatic grid lighting the room when no lamps were placed", () => {
+    const off = adaptExhibitionTemplate(template({ kind: "rectangle", width: 10, depth: 10, ceilingLightsEnabled: false }));
+    expect(off.customLayout!.ceilingFixturesHidden).toBe(true);
+    expect(off.customLayout!.ceilingSpots.length).toBeGreaterThan(0);
+  });
+});

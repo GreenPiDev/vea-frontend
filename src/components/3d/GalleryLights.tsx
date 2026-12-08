@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useExhibition } from "./ExhibitionContext";
-import { ceilingLightsForLayout, setCeilingBounce, setCeilingLights, setCeilingSlab } from "./ceilingLight";
+import { ceilingLightsForLayout, MAX_CEILING_LIGHTS, setCeilingBounce, setCeilingLights, setCeilingSlab } from "./ceilingLight";
+import { evenCeilingLights } from "./hiddenCeilingLights";
 import { ceilingBounceIrradiance } from "./ceilingBounce";
 import { HEMISPHERE_INTENSITY, ROOM_FILL_SCALE, SPOT_INTENSITY_SCALE } from "./sceneLighting";
 import { setPictureLightColor } from "./pictureLight";
@@ -78,12 +79,14 @@ export default function GalleryLights() {
   // positions into the shared uniforms before the first frame. Uniforms are read at draw time, so no
   // material recompiles when the room changes.
   useLayoutEffect(() => {
-    const lights = ceilingLightsForLayout(
+    const fixtures = ceilingLightsForLayout(
       layout.ceilingSpots,
       theme.ambientIntensity,
       layout.mezzanine,
       layout.ceilingPanels
     );
+    // Hidden lamps (template checkbox off): same brightness, spread evenly — no pools under nothing.
+    const lights = layout.ceilingFixturesHidden ? evenCeilingLights(layout, fixtures, MAX_CEILING_LIGHTS) : fixtures;
     setCeilingLights(lights, theme.spotColor);
     // A mezzanine slab shadows the fixtures on its other side (always written: clears the previous room's).
     setCeilingSlab(layout.mezzanine);
@@ -117,8 +120,11 @@ export default function GalleryLights() {
   // Paintings throw sun shadows on their wall (sunOccluders.ts; furniture registers its own in
   // FurnitureInstances.tsx). Packed after the furniture, and only those the sun can reach.
   const fixtureDiscs = useMemo(
-    () => layout.ceilingSpots.map(([x, y, z]): StaticInstance => ({ position: [x, y + 0.05, z] })),
-    [layout.ceilingSpots]
+    () =>
+      layout.ceilingFixturesHidden
+        ? []
+        : layout.ceilingSpots.map(([x, y, z]): StaticInstance => ({ position: [x, y + 0.05, z] })),
+    [layout.ceilingSpots, layout.ceilingFixturesHidden]
   );
 
   const { artworks } = useWallLabels();
@@ -145,7 +151,8 @@ export default function GalleryLights() {
       {/* Emissive fixture discs — the visible source of the analytic ceiling light (ceilingLight.ts). One
           instanced draw call for the whole ceiling (was one mesh + one geometry per fixture). */}
       <StaticInstances geometry={FIXTURE_DISC_GEOMETRY} material={getCeilingFixtureMaterial(theme.spotColor)} instances={fixtureDiscs} />
-      <CeilingPanels panels={layout.ceilingPanels} color={theme.spotColor} />
+      {/* Hidden fixtures (template checkbox off) still light the room through ceilingLight.ts — only not drawn. */}
+      {!layout.ceilingFixturesHidden && <CeilingPanels panels={layout.ceilingPanels} color={theme.spotColor} />}
     </>
   );
 }

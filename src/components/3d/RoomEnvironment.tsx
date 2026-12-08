@@ -42,7 +42,10 @@ function scaled(color: string, factor: number) {
 export default function RoomEnvironment() {
   const { layout, exhibition } = useExhibition();
   const { theme } = exhibition;
-  const { room, wallHeight, ceilingSpots, ceilingPanels, windows } = layout;
+  const { room, wallHeight, windows } = layout;
+  // Hidden fixtures (template checkbox off) must not show up as reflections on glossy floors either.
+  const ceilingSpots = layout.ceilingFixturesHidden ? [] : layout.ceilingSpots;
+  const ceilingPanels = layout.ceilingFixturesHidden ? [] : layout.ceilingPanels;
   const [cx, cz] = room.center;
   // Inner wall faces — walls are centered on the footprint edge (see galleryLayout.ts).
   const w = room.size[0] - WALL_THICKNESS;

@@ -349,7 +349,8 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
         </label>
         {!ceilingLightsEnabled && <p className="text-xs text-brand-500">{t('ceilingLightsOffHint')}</p>}
       </div>
-      {ceilingLightsEnabled && <CeilingLightEditor blueprint={liveBlueprint} editor={ceilingLights} />}
+      {/* Shown even with the lamps hidden: hidden lamps still light the room, so where they sit still matters. */}
+      <CeilingLightEditor blueprint={liveBlueprint} editor={ceilingLights} />
       <FurnitureEditor blueprint={liveBlueprint} editor={furniture} assets={furnitureAssets ?? []} />
       {/* Windows are cosmetic like the furniture (never a wallRunId), so they stay editable on a shape-locked template too. */}
       <WindowEditor
