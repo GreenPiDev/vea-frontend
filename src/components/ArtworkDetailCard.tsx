@@ -25,6 +25,10 @@ const CATEGORY_KEYS: Record<NonNullable<Artwork['category']>, string> = {
   OTHER: 'categoryOther',
 };
 
+/** Hover loupe sizes (px) — module-level so ZoomableImage's effect isn't re-run every render. */
+const CARD_MAGNIFIER = { width: 220, height: 150, zoom: 2.2 };
+const LIGHTBOX_MAGNIFIER = { width: 320, height: 220, zoom: 1.8 };
+
 interface ArtworkDetailCardProps {
   artwork: Artwork;
   exhibitionId: string;
@@ -150,6 +154,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             src={artwork.image}
             alt={artwork.title}
             onTap={() => setLightboxOpen(true)}
+            magnifier={CARD_MAGNIFIER}
             className="min-h-0 w-full flex-1 p-4"
           />
           <span className="px-3 text-center text-xs font-medium text-brand-200">
@@ -313,7 +318,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
           ✕
         </button>
         {/* Pinch / wheel / double-tap to zoom, drag to pan. */}
-        <ZoomableImage src={artwork.image} alt={artwork.title} className="h-full w-full" />
+        <ZoomableImage src={artwork.image} alt={artwork.title} magnifier={LIGHTBOX_MAGNIFIER} className="h-full w-full" />
       </div>
     )}
     </>

@@ -285,7 +285,7 @@
   "artworkDetailUnframed": "Unframed",
   "artworkDetailClose": "Close",
   "artworkDetailZoomLabel": "Zoom image",
-  "artworkDetailZoomHint": "Click to view fullscreen",
+  "artworkDetailZoomHint": "Hover to inspect with the magnifier · Click for fullscreen",
   "artworkDetailZoomHintTouch": "Tap for full screen · Spread two fingers to zoom",
   "artworkDetailDemoNotice": "This artwork is part of the demo collection and isn't for sale.",
   "artworkDetailSoldNotice": "This artwork has been sold.",

@@ -7,6 +7,7 @@ import {
   zoomAbout,
   type ZoomPanState,
 } from '../../lib/zoomPan';
+import { containRect, magnifierLayout } from '../../lib/magnifier';
 
 /** Max finger travel (px) and press duration (ms) that still count as a tap. */
 const TAP_SLOP = 8;
@@ -21,15 +22,25 @@ interface ZoomableImageProps {
   className?: string;
   /** Single tap/click (not part of a double tap or a gesture). Delayed by the double-tap window when set. */
   onTap?: () => void;
+  /**
+   * Mouse-only hover loupe: a rectangular lens that follows the cursor over the painted image and shows
+   * that spot `zoom`× larger. Outside the image (letterbox area) the normal cursor shows. Hidden while
+   * wheel-zoomed in, on touch devices and in the rotated (forced-landscape) layout.
+   */
+  magnifier?: { width: number; height: number; zoom: number };
 }
+
+const HOVER_MEDIA = '(hover: hover) and (pointer: fine)';
 
 /**
  * An image you can pinch-zoom (touch), wheel-zoom (mouse), drag around when zoomed, and double-tap to
  * toggle a 2.5× zoom. The browser's own pinch-zoom would scale the whole page (and, in the rotated mobile
  * exhibition view, fight our layout), so gestures are handled here with `touch-action: none`.
  */
-export default function ZoomableImage({ src, alt, className = '', onTap }: ZoomableImageProps) {
+export default function ZoomableImage({ src, alt, className = '', onTap, magnifier }: ZoomableImageProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ZoomPanState>(IDENTITY);
   const [animate, setAnimate] = useState(false);
   const viewRef = useRef(view);
@@ -165,6 +176,60 @@ export default function ZoomableImage({ src, alt, className = '', onTap }: Zooma
     };
   }, []);
 
+  // Hover loupe. Positioned by writing styles straight to the DOM — a React state update per mousemove
+  // would re-render on every pixel the cursor travels.
+  const lensWidth = magnifier?.width;
+  const lensHeight = magnifier?.height;
+  const lensZoom = magnifier?.zoom;
+  useEffect(() => {
+    const frame = frameRef.current;
+    const img = imgRef.current;
+    const lens = lensRef.current;
+    if (!frame || !img || !lens || lensWidth == null || lensHeight == null || lensZoom == null) return;
+    if (!window.matchMedia(HOVER_MEDIA).matches) return;
+
+    function hide() {
+      lens!.style.display = 'none';
+      frame!.style.cursor = '';
+    }
+
+    function onMove(e: PointerEvent) {
+      if (
+        e.pointerType !== 'mouse' ||
+        e.buttons !== 0 ||
+        viewRef.current.scale > 1 ||
+        frame!.closest('.force-landscape') !== null
+      ) {
+        hide();
+        return;
+      }
+      const image = containRect(img!.getBoundingClientRect(), img!.naturalWidth, img!.naturalHeight);
+      const layout = image && magnifierLayout(e.clientX, e.clientY, image, frame!.getBoundingClientRect(), lensWidth!, lensHeight!, lensZoom!);
+      if (!layout) {
+        hide();
+        return;
+      }
+      const st = lens!.style;
+      st.display = 'block';
+      st.transform = `translate(${layout.lensLeft}px, ${layout.lensTop}px)`;
+      st.backgroundSize = `${layout.bgWidth}px ${layout.bgHeight}px`;
+      st.backgroundPosition = `${layout.bgX}px ${layout.bgY}px`;
+      frame!.style.cursor = 'crosshair';
+    }
+
+    frame.addEventListener('pointermove', onMove);
+    frame.addEventListener('pointerleave', hide);
+    frame.addEventListener('pointerdown', hide);
+    frame.addEventListener('wheel', hide, { passive: true });
+    return () => {
+      hide();
+      frame.removeEventListener('pointermove', onMove);
+      frame.removeEventListener('pointerleave', hide);
+      frame.removeEventListener('pointerdown', hide);
+      frame.removeEventListener('wheel', hide);
+    };
+  }, [lensWidth, lensHeight, lensZoom]);
+
   const zoomed = view.scale > 1;
 
   return (
@@ -172,9 +237,10 @@ export default function ZoomableImage({ src, alt, className = '', onTap }: Zooma
       ref={frameRef}
       // Swallow the click the pointer sequence produces — taps are handled above (with double-tap detection).
       onClick={(e) => e.stopPropagation()}
-      className={`relative touch-none select-none overflow-hidden ${zoomed ? 'cursor-grab' : onTap ? 'cursor-zoom-in' : ''} ${className}`}
+      className={`relative touch-none select-none overflow-hidden ${zoomed ? 'cursor-grab' : onTap && !magnifier ? 'cursor-zoom-in' : ''} ${className}`}
     >
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         draggable={false}
@@ -184,6 +250,19 @@ export default function ZoomableImage({ src, alt, className = '', onTap }: Zooma
         }}
         className="pointer-events-none h-full w-full object-contain"
       />
+      {magnifier && (
+        <div
+          ref={lensRef}
+          aria-hidden
+          style={{
+            display: 'none',
+            width: magnifier.width,
+            height: magnifier.height,
+            backgroundImage: `url("${src.replace(/"/g, '%22')}")`,
+          }}
+          className="pointer-events-none absolute left-0 top-0 z-10 rounded-lg bg-brand-950 bg-no-repeat shadow-2xl ring-2 ring-white/80"
+        />
+      )}
     </div>
   );
 }
