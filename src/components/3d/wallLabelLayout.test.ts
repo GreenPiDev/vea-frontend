@@ -9,7 +9,11 @@ import {
   LABEL_CENTER_Y,
   LABEL_GAP,
   LABEL_MIN_HEIGHT,
+  LABEL_BORDER,
   LABEL_PADDING,
+  LABEL_SOLD_DOT_INSET,
+  LABEL_SOLD_DOT_RESERVE,
+  LABEL_SOLD_DOT_RADIUS,
   LABEL_PX_PER_M,
   LABEL_WIDTH,
   formatDimensions,
@@ -42,6 +46,32 @@ const base: Artwork = {
   position: [0, 1.5, -5 + WALL_CLEARANCE],
   rotationY: 0,
 };
+
+describe("sold flag (red dot)", () => {
+  it("marks the label sold for a SOLD artwork or an artist-approved offer, not otherwise", () => {
+    expect(layoutLabel({ ...base, status: "SOLD" }, "tr", measure).sold).toBe(true);
+    expect(layoutLabel({ ...base, status: "IN_EXHIBITION", hasApprovedOffer: true }, "tr", measure).sold).toBe(true);
+    expect(layoutLabel({ ...base, status: "IN_EXHIBITION" }, "tr", measure).sold).toBe(false);
+    expect(layoutLabel(base, "tr", measure).sold).toBe(false);
+  });
+
+  it("keeps the dot on the board, clear of the border", () => {
+    expect(LABEL_SOLD_DOT_INSET - LABEL_SOLD_DOT_RADIUS).toBeGreaterThan(LABEL_BORDER);
+  });
+
+  it("wraps the first text block narrower on a sold label so the text clears the dot", () => {
+    const longArtist = { ...base, artist: "Pablo Diego José Francisco de Paula Juan Nepomuceno Ruiz y Picasso" };
+    const px = (m: number) => m * LABEL_PX_PER_M;
+    const widest = (a: Artwork) =>
+      Math.max(
+        ...layoutLabel(a, "tr", measure).lines.flatMap((l) =>
+          l.runs.filter((r) => r.style === "artist").map((r) => measure(r.text, labelFont("artist"))),
+        ),
+      );
+    const soldWidest = widest({ ...longArtist, status: "SOLD" });
+    expect(soldWidest).toBeLessThanOrEqual(px(LABEL_WIDTH - 2 * LABEL_PADDING - LABEL_SOLD_DOT_RESERVE));
+  });
+});
 
 const texts = (a: Artwork) => layoutLabel(a, "tr", measure).lines.map((l) => l.runs.map((r) => r.text).join(""));
 

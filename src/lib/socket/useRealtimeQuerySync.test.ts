@@ -18,6 +18,13 @@ describe('resolveInvalidationKeys', () => {
     expect(keys).toContainEqual([Paths.OffersMineSelling]);
   });
 
+  it('refreshes the artist + admin favorite counts on ARTWORK_FAVORITED', () => {
+    const keys = resolveInvalidationKeys(notificationEntry, { type: 'ARTWORK_FAVORITED' });
+    expect(keys).toContainEqual([Paths.ArtworksMine]);
+    expect(keys).toContainEqual([Paths.Artworks, 'organization']);
+    expect(keys).not.toContainEqual([Paths.OffersMineSelling]);
+  });
+
   it('does not refetch offer lists for unrelated notification types', () => {
     const keys = resolveInvalidationKeys(notificationEntry, { type: 'ARTWORK_REMOVAL_REQUESTED' });
     expect(keys).not.toContainEqual([Paths.OffersMineSelling]);

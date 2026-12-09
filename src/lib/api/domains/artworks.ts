@@ -55,6 +55,8 @@ export interface ApiArtwork {
   removalRequests?: { id: string; status: 'PENDING'; exhibitionId: string }[];
   /** Present on GET /artworks/:id and GET /exhibitions/:id's artworkLinks[].artwork — true once the artist has recorded an informal artistDecision: 'APPROVED' on some offer for this artwork (see Offer.artistDecision). Sold in practice even though the real Artwork.status/Offer.status may still say otherwise; the backend also rejects new offers once this is true. */
   hasApprovedOffer?: boolean;
+  /** Present on GET /artworks/mine and GET /artworks/organization — how many users have favorited this artwork (anonymous count; the artist never learns who). */
+  _count?: { favorites: number };
 }
 
 export function useMyArtworks() {

@@ -39,6 +39,8 @@ function renderMessage(n: ApiNotification, t: (key: string, opts?: Record<string
         payload.decision === 'APPROVED' ? 'notifRemovalDecisionApproved' : 'notifRemovalDecisionRejected';
       return t(key, { artworkTitle: payload.artworkTitle });
     }
+    case 'ARTWORK_FAVORITED':
+      return t('notifArtworkFavorited', { artworkTitle: payload.artworkTitle });
     default:
       return n.type;
   }

@@ -12,7 +12,7 @@ import RemovalRequestModal from './RemovalRequestModal';
 import ArchiveConfirmModal from './ArchiveConfirmModal';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import Tooltip from '../layout/Tooltip';
-import { EditIcon, EyeIcon, EyeOffIcon, TrashIcon, UndoIcon } from '../layout/icons';
+import { EditIcon, EyeIcon, EyeOffIcon, HeartIcon, TrashIcon, UndoIcon } from '../layout/icons';
 
 function formatAmount(amount: number, currency: string): string {
   return new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency }).format(amount / 100);
@@ -114,6 +114,16 @@ export default function ArtworkList({ onEdit }: ArtworkListProps) {
       render: (artwork) => (
         <span className="whitespace-nowrap text-sm text-brand-900">
           {formatAmount(artwork.priceAmount, artwork.currency)}
+        </span>
+      ),
+    },
+    {
+      key: 'favorites',
+      header: t('artworkListColFavorites'),
+      render: (artwork) => (
+        <span className="inline-flex items-center gap-1 text-sm text-brand-700">
+          <HeartIcon className="h-3.5 w-3.5" />
+          {artwork._count?.favorites ?? 0}
         </span>
       ),
     },

@@ -1,8 +1,10 @@
 import { currentIntlLocale } from '../../lib/i18n';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMyOffersAsBuyer, type ApiOffer, type OfferStatus } from '../../lib/api/domains/offers';
 import PanelLayout from '../layout/PanelLayout';
-import { ArtworkIcon } from '../layout/icons';
+import { ArtworkIcon, HeartIcon } from '../layout/icons';
+import FavoriteArtworkList from './FavoriteArtworkList';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 
 const STATUS_KEYS: Record<OfferStatus, string> = {
@@ -34,9 +36,18 @@ interface BuyerPanelProps {
 // two panels' offers tab.
 export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { section } = useParams<{ section: string }>();
   const { data: offers, isLoading } = useMyOffersAsBuyer();
 
-  const navItems = [{ id: 'offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> }];
+  const navItems = [
+    { id: 'offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> },
+    { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
+  ];
+
+  if (section !== 'offers' && section !== 'favorites') {
+    return <Navigate to="/dashboard/buyer/offers" replace />;
+  }
 
   const columns: GenericTableColumn<ApiOffer>[] = [
     {
@@ -78,11 +89,19 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
     <PanelLayout
       title={t('buyerPanelHeaderTitle')}
       navItems={navItems}
-      activeSectionId="offers"
-      onSelectSection={() => {}}
+      activeSectionId={section}
+      onSelectSection={(id) => navigate(`/dashboard/buyer/${id}`)}
       onBack={onBack}
       fullWidth
     >
+      {section === 'favorites' && (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
+          <FavoriteArtworkList />
+        </div>
+      )}
+
+      {section === 'offers' && (
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-white">{t('buyerPanelTitle')}</h2>
 
@@ -94,6 +113,7 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
           emptyMessage={t('buyerOffersEmpty')}
         />
       </div>
+      )}
     </PanelLayout>
   );
 }

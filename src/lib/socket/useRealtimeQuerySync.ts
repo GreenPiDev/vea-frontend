@@ -52,6 +52,11 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
       // table and the artist's ArtworkList.tsx pending-badge live.
       ARTWORK_REMOVAL_REQUESTED: [[Paths.ArtworkRemovalRequests, 'organization'], [Paths.ArtworksMine]],
       ARTWORK_REMOVAL_DECIDED: [[Paths.ArtworkRemovalRequests, 'organization'], [Paths.ArtworksMine]],
+      // Someone favorited one of the artist's artworks -> refresh the
+      // favorite counts shown in the artist's own list and the admin's
+      // org-wide artwork list ([Paths.Artworks] prefix covers
+      // /artworks/organization).
+      ARTWORK_FAVORITED: [[Paths.ArtworksMine], [Paths.Artworks, 'organization']],
     },
   },
 ];

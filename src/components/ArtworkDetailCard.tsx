@@ -8,6 +8,10 @@ import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
 import { ApiError } from '../lib/api/client';
 import Login from './auth/Login';
+import { HeartIcon } from './layout/icons';
+import Tooltip from './layout/Tooltip';
+import { isArtworkSold } from '../lib/artworkSold';
+import { useMyFavoriteIds, useSetFavorite } from '../lib/api/domains/favorites';
 import ZoomableImage from './common/ZoomableImage';
 
 const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
@@ -56,6 +60,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   const [offerSent, setOfferSent] = useState(false);
   const [viewCount, setViewCount] = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Anonymous visitor tapped the heart: show the inline login prompt, and once
+  // they've signed in (still on this card, no reload) add the artwork for them.
+  const [favoriteLoginOpen, setFavoriteLoginOpen] = useState(false);
 
   const isPurchasable = artwork.artworkId != null;
 
@@ -74,8 +81,34 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // signal (see Offer.artistDecision) — treated the same as the real SOLD
   // status here even though Artwork.status may not have flipped yet, since
   // the backend also refuses new offers once it's true (see OffersService.create).
-  const isSold = artwork.status === 'SOLD' || artwork.hasApprovedOffer === true;
+  const isSold = isArtworkSold(artwork);
   const isOwnArtwork = isAuthenticated && user?.id === artwork.sellerId;
+
+  // Favoriting needs a real (backend) artwork; the owner can't favorite their
+  // own work and SUPERADMIN has no favorites feature (mirrors the backend's
+  // FavoritesService.add checks). Anonymous visitors still see the heart.
+  const canFavorite = isPurchasable && !isOwnArtwork && user?.role !== 'SUPERADMIN';
+  const { data: favoriteIds } = useMyFavoriteIds(isAuthenticated);
+  const setFavorite = useSetFavorite();
+  const isFavorite = artwork.artworkId != null && (favoriteIds?.includes(artwork.artworkId) ?? false);
+
+  function handleFavoriteClick() {
+    if (!artwork.artworkId) return;
+    if (!isAuthenticated) {
+      setFavoriteLoginOpen(true);
+      return;
+    }
+    setFavorite.mutate({ artworkId: artwork.artworkId, favorite: !isFavorite });
+  }
+
+  const setFavoriteMutate = setFavorite.mutate;
+  useEffect(() => {
+    if (!favoriteLoginOpen || !isAuthenticated) return;
+    setFavoriteLoginOpen(false);
+    if (canFavorite && artwork.artworkId) {
+      setFavoriteMutate({ artworkId: artwork.artworkId, favorite: true });
+    }
+  }, [favoriteLoginOpen, isAuthenticated, canFavorite, artwork.artworkId, setFavoriteMutate]);
 
   const priceLabel =
     artwork.priceAmount != null && artwork.currency
@@ -132,21 +165,47 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         className={
           fullscreen
             ? 'relative flex h-full w-full flex-row overflow-hidden bg-brand-50'
-            : 'relative flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-brand-50 shadow-2xl @3xl:max-h-[88%] @3xl:flex-row'
+            : 'relative flex max-h-full w-full max-w-6xl flex-col rounded-2xl bg-brand-50 shadow-2xl @3xl:max-h-[88%] @3xl:flex-row'
         }
       >
-        <button
-          onClick={onClose}
-          aria-label={t('artworkDetailClose')}
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
-        >
-          ✕
-        </button>
+        {/* Heart + close share one top-right row and one look (round outlined
+            buttons) so they never overlap; each has a hover tooltip. */}
+        <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
+          {canFavorite && (
+            <Tooltip label={t(isFavorite ? 'favoriteRemove' : 'favoriteAdd')}>
+              <button
+                type="button"
+                onClick={handleFavoriteClick}
+                aria-pressed={isFavorite}
+                aria-label={t(isFavorite ? 'favoriteRemove' : 'favoriteAdd')}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                  isFavorite
+                    ? 'border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
+                    : 'border-brand-300 bg-brand-50 text-brand-600 hover:bg-brand-100 hover:text-red-600'
+                }`}
+              >
+                <HeartIcon filled={isFavorite} className="h-5 w-5" />
+              </button>
+            </Tooltip>
+          )}
+          <Tooltip label={t('artworkDetailClose')} align="end">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('artworkDetailClose')}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-300 bg-brand-50 text-lg text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-900"
+            >
+              ✕
+            </button>
+          </Tooltip>
+        </div>
 
         <div
           aria-label={t('artworkDetailZoomLabel')}
-          className={`flex shrink-0 flex-col items-center gap-2 bg-brand-950 pb-3 ${
-            fullscreen ? 'h-full w-[45%]' : 'h-80 @3xl:h-auto @3xl:w-[40%]'
+          className={`flex shrink-0 flex-col items-center gap-2 overflow-hidden bg-brand-950 pb-3 ${
+            fullscreen
+              ? 'h-full w-[45%]'
+              : 'h-80 rounded-t-2xl @3xl:h-auto @3xl:w-[40%] @3xl:rounded-l-2xl @3xl:rounded-tr-none'
           }`}
         >
           {/* Pinch/wheel zooms in place; a tap opens the fullscreen viewer. */}
@@ -162,14 +221,32 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
           </span>
         </div>
 
-        <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${fullscreen ? 'p-5 pr-14' : 'p-6'}`}>
-          <div>
-            <h2 className="text-2xl font-semibold leading-tight text-brand-900">{artwork.title}</h2>
-            <p className="mt-1 text-base text-brand-600">
-              {artwork.artist}
-              {artwork.year ? ` · ${artwork.year}` : ''}
-            </p>
+        <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${
+          fullscreen ? 'p-5 pr-14' : 'rounded-b-2xl p-6 @3xl:rounded-bl-none @3xl:rounded-r-2xl'
+        }`}>
+          <div className={fullscreen ? 'pr-12' : 'pr-20'}>
+            <div>
+              <h2 className="text-2xl font-semibold leading-tight text-brand-900">{artwork.title}</h2>
+              <p className="mt-1 text-base text-brand-600">
+                {artwork.artist}
+                {artwork.year ? ` · ${artwork.year}` : ''}
+              </p>
+            </div>
           </div>
+
+          {isPurchasable && isSold && (
+            <p className="flex items-center gap-2 text-base font-medium text-red-700">
+              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-red-600" />
+              {t('artworkDetailSoldNotice')}
+            </p>
+          )}
+
+          {canFavorite && favoriteLoginOpen && !isAuthenticated && (
+            <div className="rounded-md border border-brand-200 bg-white p-3">
+              <p className="mb-2 text-base text-brand-700">{t('favoriteLoginPrompt')}</p>
+              <Login autoFocusEmail={false} />
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {artwork.category && (
@@ -182,10 +259,17 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                 {t(artwork.framed ? 'artworkDetailFramed' : 'artworkDetailUnframed')}
               </span>
             )}
-            {artwork.status && (
-              <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
-                {t(STATUS_KEYS[artwork.status])}
+            {isSold ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-red-600" />
+                {t('artworkSoldLabel')}
               </span>
+            ) : (
+              artwork.status && (
+                <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
+                  {t(STATUS_KEYS[artwork.status])}
+                </span>
+              )
             )}
           </div>
 
@@ -238,15 +322,11 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             <p className="text-base text-brand-600">{t('artworkDetailDemoNotice')}</p>
           )}
 
-          {isPurchasable && isSold && (
-            <p className="text-base text-brand-600">{t('artworkDetailSoldNotice')}</p>
-          )}
-
           {isPurchasable && !isSold && isOwnArtwork && (
             <p className="text-base text-brand-600">{t('artworkDetailOwnArtworkNotice')}</p>
           )}
 
-          {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && (
+          {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && !favoriteLoginOpen && (
             <div>
               <p className="mb-2 text-base text-brand-600">{t('artworkDetailLoginPrompt')}</p>
               <Login autoFocusEmail={false} />

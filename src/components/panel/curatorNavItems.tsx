@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { PanelNavItem } from '../layout/Sidebar';
-import { ArtworkIcon, ChartIcon, GalleryIcon, PeopleIcon, RemovalRequestIcon, TemplateIcon } from '../layout/icons';
+import { ArtworkIcon, ChartIcon, GalleryIcon, HeartIcon, PeopleIcon, RemovalRequestIcon, TemplateIcon } from '../layout/icons';
 
 // Shared between CuratorPanel and any standalone page under its
 // /dashboard/organization/* namespace (e.g. NewExhibitionPage) so the
@@ -15,5 +15,6 @@ export function useCuratorNavItems(): PanelNavItem[] {
     { id: 'offers', label: t('orgOffersTitle'), icon: <ArtworkIcon /> },
     { id: 'removal-requests', label: t('removalRequestsTitle'), icon: <RemovalRequestIcon /> },
     { id: 'stats', label: t('curatorStatsTitle'), icon: <ChartIcon /> },
+    { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
   ];
 }

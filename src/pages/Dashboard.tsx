@@ -130,7 +130,7 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
       // being forced into ArtistPanel's profile-creation form.
       return (
         <Routes>
-          <Route path="buyer/offers" element={<BuyerPanel onBack={onBack} />} />
+          <Route path="buyer/:section" element={<BuyerPanel onBack={onBack} />} />
           <Route path="*" element={<Navigate to="buyer/offers" replace />} />
         </Routes>
       );

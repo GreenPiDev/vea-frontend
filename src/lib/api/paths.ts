@@ -31,4 +31,7 @@ export const Paths = {
   OffersMineSelling: '/offers/mine/selling',
 
   ArtworkRemovalRequests: '/artwork-removal-requests',
+
+  FavoritesMine: '/favorites/mine',
+  FavoritesMineIds: '/favorites/mine/ids',
 } as const;

@@ -65,11 +65,14 @@ interface UpdatePayload<T> {
  * `silentToast` skips both (for mutations that are an internal step of a
  * larger user-facing action, e.g. the image upload before artwork create).
  */
+export type ToastKey = string | ((variables: unknown) => string);
+
 export interface ToastMeta {
   [key: string]: unknown;
   silentToast?: boolean;
-  successKey?: string;
-  errorKey?: string;
+  /** A function picks the key from the mutation's variables — for one mutation that does two opposite things (e.g. the favorite toggle: added vs. removed). */
+  successKey?: ToastKey;
+  errorKey?: ToastKey;
 }
 
 interface ApiMutationMessages {

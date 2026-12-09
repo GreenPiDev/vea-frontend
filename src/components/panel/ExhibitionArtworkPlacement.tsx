@@ -17,7 +17,7 @@ import { FLOOR_CLEARANCE } from '../3d/galleryLayout';
 import { artworkDisplayHeight } from '../3d/artworkDisplayScale';
 import { ApiError } from '../../lib/api/client';
 import Tooltip from '../layout/Tooltip';
-import { StarIcon, TrashIcon } from '../layout/icons';
+import { HeartIcon, StarIcon, TrashIcon } from '../layout/icons';
 import ConfirmModal from '../common/ConfirmModal';
 import ExhibitionBlueprint from './ExhibitionBlueprint';
 
@@ -333,6 +333,15 @@ export default function ExhibitionArtworkPlacement({ exhibitionId, onDone }: Exh
                     {artwork.artistProfile && (
                       <span className="text-xs text-brand-500">
                         {t('placementByArtist', { name: artwork.artistProfile.displayName })}
+                      </span>
+                    )}
+                    {(artwork._count?.favorites ?? 0) > 0 && (
+                      <span
+                        className="inline-flex items-center gap-0.5 text-xs text-red-600"
+                        title={t('artworkListColFavorites')}
+                      >
+                        <HeartIcon filled className="h-3 w-3" />
+                        {artwork._count?.favorites}
                       </span>
                     )}
                   </span>

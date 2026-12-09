@@ -7,6 +7,7 @@ import ArtistProfileView from './ArtistProfileView';
 import ArtworkList from './ArtworkList';
 import ArtistOfferTable from './ArtistOfferTable';
 import ArtistStatsTable from './ArtistStatsTable';
+import FavoriteArtworkList from './FavoriteArtworkList';
 import PanelLayout from '../layout/PanelLayout';
 import { useArtistNavItems } from './artistNavItems';
 
@@ -14,9 +15,9 @@ interface ArtistPanelProps {
   onBack: () => void;
 }
 
-type Section = 'profile' | 'artworks' | 'offers' | 'stats';
+type Section = 'profile' | 'artworks' | 'offers' | 'stats' | 'favorites';
 
-const SECTIONS: Section[] = ['profile', 'artworks', 'offers', 'stats'];
+const SECTIONS: Section[] = ['profile', 'artworks', 'offers', 'stats', 'favorites'];
 
 export default function ArtistPanel({ onBack }: ArtistPanelProps) {
   const { t } = useTranslation();
@@ -39,9 +40,18 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
       activeSectionId={section}
       onSelectSection={(id) => navigate(`/dashboard/artist/${id}`)}
       onBack={onBack}
-      fullWidth={section === 'offers' || section === 'artworks' || section === 'stats'}
+      fullWidth={section === 'offers' || section === 'artworks' || section === 'stats' || section === 'favorites'}
     >
       {isLoading && null}
+
+      {/* Favorites don't depend on an ArtistProfile — a seller can browse and
+          favorite others' work before/without filling in their own profile. */}
+      {section === 'favorites' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
+          <FavoriteArtworkList />
+        </div>
+      )}
 
       {hasNoProfile && <ArtistProfileForm />}
 

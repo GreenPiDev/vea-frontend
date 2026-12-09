@@ -13,7 +13,7 @@ import Landing from './pages/Landing.tsx'
 import LoadingScreen from './components/common/LoadingScreen'
 import { AuthProvider } from './lib/auth/AuthContext'
 import { ApiError } from './lib/api/client'
-import type { ToastMeta } from './lib/api/factory'
+import type { ToastKey, ToastMeta } from './lib/api/factory'
 import { AlertCircleIcon, CheckIcon, CloseIcon, InfoIcon } from './components/layout/icons'
 import PullToRefresh from './components/common/PullToRefresh'
 
@@ -93,18 +93,23 @@ function renderToast(t: Toast) {
 // yerine bu anahtarlar öncelikli; hiçbiri tanımlı değilse genel bir metne
 // düşülür. `meta.silentToast` bir üst akışın ara adımı olan mutasyonları
 // (ör. eser oluşturmadan önceki görsel yükleme) tamamen sessize alır.
+function resolveToastKey(key: ToastKey | undefined, variables: unknown): string | undefined {
+  return typeof key === 'function' ? key(variables) : key
+}
+
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onSuccess: (_data, _variables, _context, mutation) => {
+    onSuccess: (_data, variables, _context, mutation) => {
       const meta = mutation.options.meta as ToastMeta | undefined
       if (meta?.silentToast) return
-      toast.success(i18n.t(meta?.successKey ?? 'toastMutationSuccess'))
+      toast.success(i18n.t(resolveToastKey(meta?.successKey, variables) ?? 'toastMutationSuccess'))
     },
-    onError: (error, _variables, _context, mutation) => {
+    onError: (error, variables, _context, mutation) => {
       const meta = mutation.options.meta as ToastMeta | undefined
       if (meta?.silentToast) return
-      if (meta?.errorKey) {
-        toast.error(i18n.t(meta.errorKey))
+      const errorKey = resolveToastKey(meta?.errorKey, variables)
+      if (errorKey) {
+        toast.error(i18n.t(errorKey))
         return
       }
       const message = error instanceof ApiError ? error.message : i18n.t('toastMutationError')

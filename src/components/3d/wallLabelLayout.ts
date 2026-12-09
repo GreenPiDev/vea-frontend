@@ -13,6 +13,7 @@ import { ARTWORK_WALL_GAP, FRAME_BORDER } from "./artworkShadow";
 import type { LabelRect } from "./clickNavigationGeometry";
 import type { WallSegment } from "./galleryLayout";
 import type { WindowOpening } from "./windowOpenings";
+import { isArtworkSold } from "../../lib/artworkSold";
 
 /**
  * Overall label size: board, padding and type all scale together (the one knob to make labels bigger or
@@ -46,6 +47,12 @@ export const LABEL_INK = "#1f1d1a";
 export const LABEL_INK_MUTED = "#6a655e";
 /** Thin black frame around the board (m) — a white label on a white wall disappeared (user request 2026-11-25). */
 export const LABEL_BORDER = 0.004;
+/** The gallery "red dot" on a sold work's label, top-right (centre `LABEL_SOLD_DOT_INSET` from the board's top/right edge). It reaches slightly past the padding band, so a sold label's first text block is wrapped `LABEL_SOLD_DOT_RESERVE` narrower to keep the text clear of it. */
+export const LABEL_SOLD_DOT_COLOR = "#d62828";
+export const LABEL_SOLD_DOT_RADIUS = 0.0125;
+export const LABEL_SOLD_DOT_INSET = 0.0185;
+/** Width taken off the first block on a sold label: how far the dot reaches past the padding, plus a small gap. */
+export const LABEL_SOLD_DOT_RESERVE = LABEL_SOLD_DOT_INSET + LABEL_SOLD_DOT_RADIUS - LABEL_PADDING + 0.004;
 export const LABEL_BORDER_COLOR = "#141414";
 /** Type size multiplier on top of LABEL_SCALE — bigger type in the same board (user request 2026-11-25). */
 const TYPE_SCALE = 1.25;
@@ -97,6 +104,8 @@ export interface LabelLayout {
   /** Board height (m) and texture height (px). */
   height: number;
   textureHeight: number;
+  /** Sold (SOLD status or an artist-approved offer) → WallLabel paints the red dot. */
+  sold: boolean;
 }
 
 /** Greedy word wrap. A single word wider than the line is kept whole (the board's padding absorbs it). */
@@ -144,6 +153,9 @@ export function layoutLabel(data: Artwork, locale: string, measure: MeasureText)
   const px = (m: number) => m * LABEL_PX_PER_M;
   const left = px(LABEL_PADDING);
   const maxWidth = px(LABEL_WIDTH - 2 * LABEL_PADDING);
+  const sold = isArtworkSold(data);
+  // The dot sits beside the first line of text: that block wraps narrower on a sold label.
+  const dotReserve = sold ? px(LABEL_SOLD_DOT_RESERVE) : 0;
   const lines: LabelLine[] = [];
   let y = px(LABEL_PADDING);
 
@@ -155,11 +167,11 @@ export function layoutLabel(data: Artwork, locale: string, measure: MeasureText)
   };
 
   if (content.artist) {
-    for (const t of wrapText(content.artist, maxWidth, labelFont("artist"), measure)) pushLine([{ text: t, style: "artist", x: left }], "artist");
+    for (const t of wrapText(content.artist, maxWidth - dotReserve, labelFont("artist"), measure)) pushLine([{ text: t, style: "artist", x: left }], "artist");
     y += px(BLOCK_GAP);
   }
 
-  const titleLines = wrapText(content.title, maxWidth, labelFont("title"), measure);
+  const titleLines = wrapText(content.title, maxWidth - (content.artist ? 0 : dotReserve), labelFont("title"), measure);
   const year = content.year;
   titleLines.forEach((t, i) => {
     const runs: LabelRun[] = [{ text: t, style: "title", x: left }];
@@ -186,7 +198,7 @@ export function layoutLabel(data: Artwork, locale: string, measure: MeasureText)
 
   y += px(LABEL_PADDING);
   const height = Math.max(y / LABEL_PX_PER_M, LABEL_MIN_HEIGHT);
-  return { lines, height, textureHeight: Math.round(height * LABEL_PX_PER_M) };
+  return { lines, height, textureHeight: Math.round(height * LABEL_PX_PER_M), sold };
 }
 
 // --- Placement ---------------------------------------------------------------------------------------

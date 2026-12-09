@@ -9,6 +9,9 @@ import {
   LABEL_INK_MUTED,
   LABEL_PAPER,
   LABEL_PX_PER_M,
+  LABEL_SOLD_DOT_COLOR,
+  LABEL_SOLD_DOT_INSET,
+  LABEL_SOLD_DOT_RADIUS,
   LABEL_TEXTURE_WIDTH,
   LABEL_THICKNESS,
   LABEL_TYPE,
@@ -32,6 +35,18 @@ function drawLabelTexture(layout: LabelLayout): THREE.CanvasTexture {
     ctx.fillRect(0, canvas.height - b, canvas.width, b);
     ctx.fillRect(0, 0, b, canvas.height);
     ctx.fillRect(canvas.width - b, 0, b, canvas.height);
+    if (layout.sold) {
+      ctx.fillStyle = LABEL_SOLD_DOT_COLOR;
+      ctx.beginPath();
+      ctx.arc(
+        canvas.width - LABEL_SOLD_DOT_INSET * LABEL_PX_PER_M,
+        LABEL_SOLD_DOT_INSET * LABEL_PX_PER_M,
+        LABEL_SOLD_DOT_RADIUS * LABEL_PX_PER_M,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
     ctx.textBaseline = "alphabetic";
     for (const line of layout.lines) {
       for (const run of line.runs) {
