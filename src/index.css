@@ -46,6 +46,16 @@ body,
   background: #efeee8;
 }
 
+/* Android Chrome paints the system nav bar (and the overscroll area) from the document background, i.e.
+   <html>'s — not from theme-color, not from what's on screen. body/#root fill the viewport with the light
+   page, so <html>'s own colour is never visible; it only drives that bar, which should follow the phone's
+   theme. Mirrored inline in index.html so the bar is right before this stylesheet loads. */
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #1f1610;
+  }
+}
+
 body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

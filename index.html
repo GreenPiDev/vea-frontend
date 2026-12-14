@@ -8,7 +8,21 @@
     <meta name="google" content="notranslate" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Mobile browser chrome (Android system nav bar / Samsung Internet toolbar) follows theme-color.
+         Without it the bar inherits the page's forced light color-scheme and stays light even when the
+         phone is in dark mode. The media pair keeps it in step with the OS theme; the page content itself
+         stays light-only (see :root color-scheme in index.css). -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#efeee8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1610" />
     <title>Virtual Exhibition Art</title>
+    <style>
+      /* System nav bar colour before the stylesheet loads — see the matching rule in src/index.css. */
+      @media (prefers-color-scheme: dark) {
+        html {
+          background: #1f1610;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
