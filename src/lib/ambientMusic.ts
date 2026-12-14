@@ -23,6 +23,15 @@ export function nextTrackIndex(current: number, count: number): number {
   return (current + 1) % count;
 }
 
+/** Track before `current`, wrapping round to the last. */
+export function previousTrackIndex(current: number, count: number): number {
+  if (count <= 0) return 0;
+  return (current - 1 + count) % count;
+}
+
+/** "Previous" restarts the current track once it has played this long (seconds), like most players. */
+export const RESTART_THRESHOLD_S = 3;
+
 /** Index of the first track to play, from a random value in [0, 1). */
 export function startTrackIndex(count: number, random: number = Math.random()): number {
   if (count <= 0) return 0;

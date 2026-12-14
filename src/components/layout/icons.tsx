@@ -302,11 +302,49 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
-export function SkipToStartIcon({ className }: IconProps) {
+// A hanging picture frame with a "1" in it: "the first artwork".
+export function FirstArtworkIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M8 8l4-4 4 4" />
+      <rect x="4" y="8" width="16" height="12" rx="1.5" />
+      <path d="M10.5 12l1.75-1.25V17" />
+    </svg>
+  );
+}
+
+export function SkipBackIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className} aria-hidden="true">
       <path d="M6 5v14" />
       <path d="M18 5.5v13L9 12l9-6.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function SkipForwardIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M18 5v14" />
+      <path d="M6 5.5v13l9-6.5-9-6.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function VolumeIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+export function VolumeMutedIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" />
+      <path d="M16 9l6 6M22 9l-6 6" />
     </svg>
   );
 }

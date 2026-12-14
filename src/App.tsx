@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { Artwork } from "./components/3d/artworks";
 import { adaptApiExhibition, previewAccentColor } from "./components/3d/backendAdapter";
 import { toFurnitureDef } from "./components/3d/furniture";
+import { buildRoomLayout } from "./components/3d/galleryLayout";
+import { orderArtworkTour } from "./components/3d/artworkTour";
 import type { SeatSpot } from "./components/3d/seating";
 import ExhibitionSelect, { type ExhibitionCard } from "./components/ExhibitionSelect";
 import ArtworkDetailCard from "./components/ArtworkDetailCard";
@@ -16,9 +18,9 @@ import GallerySceneCanvas from "./components/common/GallerySceneCanvas";
 import FullscreenToggleButton from "./components/common/FullscreenToggleButton";
 import LoadingScreen from "./components/common/LoadingScreen";
 import ExhibitionActionBar from "./components/scene/ExhibitionActionBar";
-import MusicToggleButton from "./components/scene/MusicToggleButton";
+import MusicControls from "./components/scene/MusicControls";
 import { ActionBarButton, ActionBarDivider } from "./components/scene/ExhibitionActionBar";
-import { ChevronLeftIcon, ChevronRightIcon, SkipToStartIcon } from "./components/layout/icons";
+import { ChevronLeftIcon, ChevronRightIcon, FirstArtworkIcon } from "./components/layout/icons";
 import { stepArtworkIndex } from "./lib/artworkStepper";
 import Header from "./components/layout/Header";
 import { useAuth } from "./lib/auth/AuthContext";
@@ -100,10 +102,13 @@ export default function App() {
     return null;
   }, [backendDetail, furnitureAssets]);
 
-  const exhibitionArtworks = useMemo(
-    () => exhibition?.artworks ?? [],
-    [exhibition]
-  );
+  // In visiting order (artworkTour.ts): the rail and the action bar's first / previous / next follow it.
+  const exhibitionArtworks = useMemo(() => {
+    const artworks = exhibition?.artworks ?? [];
+    if (!exhibition || artworks.length < 2) return artworks;
+    const layout = exhibition.customLayout ?? buildRoomLayout(exhibition.roomSize ?? [10, 10], exhibition.wallHeight);
+    return orderArtworkTour(artworks, [layout.playerStart[0], layout.playerStart[2]], layout.playerStartYaw, layout.walls);
+  }, [exhibition]);
 
   // Preloaded outside the 3D canvas (see usePreloadImages's doc comment) so the loading
   // screen below can stay up until every painting's image is actually ready, instead of
@@ -373,12 +378,12 @@ export default function App() {
         </button>
       )}
 
-      {/* Visitor actions (music, …). Hidden like the thumbnail rail while pointer-locked or a card is open. */}
+      {/* Visitor actions (artwork stepping, music).  Hidden like the thumbnail rail while pointer-locked or a card is open. */}
       <ExhibitionActionBar hidden={overlayOpen || locked}>
         {exhibitionArtworks.length > 0 && (
           <>
             <ActionBarButton label={t("actionGoToFirstArtwork")} onClick={() => goToArtworkAt(0)}>
-              <SkipToStartIcon className="h-5 w-5" />
+              <FirstArtworkIcon className="h-5 w-5" />
             </ActionBarButton>
             <ActionBarButton label={t("actionPreviousArtwork")} onClick={() => stepArtwork(-1)}>
               <ChevronLeftIcon className="h-5 w-5" />
@@ -389,7 +394,7 @@ export default function App() {
             <ActionBarDivider />
           </>
         )}
-        <MusicToggleButton />
+        <MusicControls />
       </ExhibitionActionBar>
 
       {labelArtwork && (
