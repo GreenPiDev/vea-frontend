@@ -3,6 +3,7 @@ import type { Exhibition } from '../3d/exhibitions';
 import GallerySceneCanvas from '../common/GallerySceneCanvas';
 import FullscreenToggleButton from '../common/FullscreenToggleButton';
 import LoadingScreen from '../common/LoadingScreen';
+import OrientationToggleButton from '../scene/OrientationToggleButton';
 import { useForcedLandscape } from '../../lib/useForcedLandscape';
 
 interface ExhibitionPreviewSceneProps {
@@ -65,6 +66,7 @@ export default function ExhibitionPreviewScene({
           {t('exhibitionPreviewBack')}
         </button>
         <FullscreenToggleButton />
+        <OrientationToggleButton />
       </div>
     </div>
   );

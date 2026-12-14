@@ -31,7 +31,9 @@ import { useExhibitionVisitorCount } from "./lib/socket/useExhibitionVisitorCoun
 import { useMinimumLoadingTime, GALLERY_SCENE_MIN_LOADING_MS } from "./lib/useMinimumLoadingTime";
 import { usePreloadImages } from "./lib/usePreloadImages";
 import { enterMobileImmersive } from "./lib/mobileImmersive";
-import { useForcedLandscape } from "./lib/useForcedLandscape";
+import { getViewOrientation } from "./lib/viewOrientation";
+import OrientationToggleButton from "./components/scene/OrientationToggleButton";
+import { useForcedLandscape, usePortraitLayout } from "./lib/useForcedLandscape";
 import { isTouchPrimaryDevice } from "./lib/navigationMode";
 import "./App.css";
 
@@ -78,6 +80,7 @@ export default function App() {
   const pointerWasLockedRef = useRef(false);
 
   const forcedLandscape = useForcedLandscape();
+  const portraitLayout = usePortraitLayout();
   // Phones/tablets have no Enter key: sitting down/standing up gets an on-screen button instead.
   const [touchDevice] = useState(isTouchPrimaryDevice);
   const { isAuthenticated } = useAuth();
@@ -297,9 +300,11 @@ export default function App() {
         <ExhibitionSelect
           exhibitions={backendCards}
           onSelect={(id) => {
-            // Mobile: fullscreen + landscape must start inside this tap (browsers require a user gesture);
-            // GallerySceneCanvas releases both when the visitor leaves the exhibition.
-            void enterMobileImmersive();
+            // Mobile: fullscreen + the orientation lock must start inside this tap (browsers require a user
+            // gesture); GallerySceneCanvas releases both when the visitor leaves the exhibition. No orientation
+            // chosen yet → the scene's chooser asks first and its tap starts them instead.
+            const orientation = getViewOrientation();
+            if (orientation) void enterMobileImmersive(orientation);
             setEnteringExhibition(true);
             navigate(`/exhibition/${id}`);
           }}
@@ -336,6 +341,7 @@ export default function App() {
           artworks={exhibitionArtworks}
           activeId={nearestArtworkId}
           onSelect={(artwork) => walkToArtwork(artwork)}
+          horizontal={portraitLayout}
         />
       )}
 
@@ -433,6 +439,7 @@ export default function App() {
           {t("backToExhibitionSelect")}
         </button>
         <FullscreenToggleButton />
+        <OrientationToggleButton />
       </div>
     </div>
   );

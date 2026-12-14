@@ -155,7 +155,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     <div
       className={
         fullscreen
-          ? 'fixed inset-0 z-50 flex bg-brand-50'
+          ? '@container fixed inset-0 z-50 flex bg-brand-50'
           : '@container fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4'
       }
       onClick={onClose}
@@ -164,7 +164,8 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         onClick={(e) => e.stopPropagation()}
         className={
           fullscreen
-            ? 'relative flex h-full w-full flex-row overflow-hidden bg-brand-50'
+            ? // Portrait (narrow) screens: picture on top, details scrolling under it; side by side once wide.
+              'relative flex h-full w-full flex-col overflow-hidden bg-brand-50 @xl:flex-row'
             : 'relative flex max-h-full w-full max-w-6xl flex-col rounded-2xl bg-brand-50 shadow-2xl @3xl:max-h-[88%] @3xl:flex-row'
         }
       >
@@ -204,7 +205,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
           aria-label={t('artworkDetailZoomLabel')}
           className={`flex shrink-0 flex-col items-center gap-2 overflow-hidden bg-brand-950 pb-3 ${
             fullscreen
-              ? 'h-full w-[45%]'
+              ? 'h-[45%] w-full @xl:h-full @xl:w-[45%]'
               : 'h-80 rounded-t-2xl @3xl:h-auto @3xl:w-[40%] @3xl:rounded-l-2xl @3xl:rounded-tr-none'
           }`}
         >
@@ -222,9 +223,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         </div>
 
         <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${
-          fullscreen ? 'p-5 pr-14' : 'rounded-b-2xl p-6 @3xl:rounded-bl-none @3xl:rounded-r-2xl'
+          fullscreen ? 'p-5 @xl:pr-14' : 'rounded-b-2xl p-6 @3xl:rounded-bl-none @3xl:rounded-r-2xl'
         }`}>
-          <div className={fullscreen ? 'pr-12' : 'pr-20'}>
+          <div className={fullscreen ? '@xl:pr-12' : 'pr-20'}>
             <div>
               <h2 className="text-2xl font-semibold leading-tight text-brand-900">{artwork.title}</h2>
               <p className="mt-1 text-base text-brand-600">

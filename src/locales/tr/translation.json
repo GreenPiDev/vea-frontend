@@ -733,5 +733,12 @@
   "toastFavoriteAddError": "Eser favorilere eklenemedi. Lütfen tekrar deneyin.",
   "toastFavoriteRemoveError": "Eser favorilerden kaldırılamadı. Lütfen tekrar deneyin.",
   "favoriteRemoveConfirm": "\"{{title}}\" eserini favorilerinizden kaldırmak istediğinize emin misiniz?",
-  "artworkSoldLabel": "Satıldı"
+  "artworkSoldLabel": "Satıldı",
+
+  "viewOrientationTitle": "Sergiyi nasıl gezmek istersiniz?",
+  "viewOrientationHint": "Daha sonra üstteki düğmeyle değiştirebilirsiniz.",
+  "viewOrientationLandscape": "Yatay",
+  "viewOrientationPortrait": "Dikey",
+  "viewOrientationSwitchToPortrait": "Dikey",
+  "viewOrientationSwitchToLandscape": "Yatay"
 }

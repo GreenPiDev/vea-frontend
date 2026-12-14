@@ -1,4 +1,5 @@
-// Mobile "immersive" exhibition view: fullscreen + landscape lock on entry, both released on exit.
+// Mobile "immersive" exhibition view: fullscreen + an orientation lock (the visitor's choice,
+// lib/viewOrientation.ts) on entry, both released on exit.
 //
 // Browser support is uneven, so every step is best-effort and silent on failure:
 // - Fullscreen needs a user gesture — callers invoke enterMobileImmersive() from a tap/click handler.
@@ -7,6 +8,7 @@
 // Desktop is never touched: there the existing fullscreen button stays the visitor's own choice.
 
 import { isTouchPrimaryDevice } from "./navigationMode";
+import type { ViewOrientation } from "./viewOrientation";
 
 type OrientationLockType = "landscape" | "portrait" | "any";
 interface LockableOrientation {
@@ -17,11 +19,11 @@ interface WebkitFullscreenElement {
   webkitRequestFullscreen?: () => void;
 }
 
-function orientation(): LockableOrientation | undefined {
+function screenOrientation(): LockableOrientation | undefined {
   return (screen as unknown as { orientation?: LockableOrientation }).orientation;
 }
 
-export async function enterMobileImmersive(): Promise<void> {
+export async function enterMobileImmersive(orientation: ViewOrientation): Promise<void> {
   if (!isTouchPrimaryDevice()) return;
   const root = document.documentElement as HTMLElement & WebkitFullscreenElement;
   try {
@@ -32,8 +34,18 @@ export async function enterMobileImmersive(): Promise<void> {
   } catch {
     return;
   }
+  await lockMobileOrientation(orientation);
+}
+
+/**
+ * Re-locks to the visitor's newly chosen orientation (the scene's orientation toggle). Best-effort: the lock
+ * only exists in fullscreen on Android; elsewhere useForcedLandscape.ts handles landscape with CSS and a
+ * portrait choice simply follows how the phone is held.
+ */
+export async function lockMobileOrientation(orientation: ViewOrientation): Promise<void> {
+  if (!isTouchPrimaryDevice()) return;
   try {
-    await orientation()?.lock?.("landscape");
+    await screenOrientation()?.lock?.(orientation);
   } catch {
     // Unsupported here — useForcedLandscape.ts rotates the scene with CSS instead.
   }
@@ -42,7 +54,7 @@ export async function enterMobileImmersive(): Promise<void> {
 export function exitMobileImmersive(): void {
   if (!isTouchPrimaryDevice()) return;
   try {
-    orientation()?.unlock?.();
+    screenOrientation()?.unlock?.();
   } catch {
     // ignore
   }

@@ -734,5 +734,12 @@
   "toastFavoriteAddError": "Couldn't add the artwork to favorites. Please try again.",
   "toastFavoriteRemoveError": "Couldn't remove the artwork from favorites. Please try again.",
   "favoriteRemoveConfirm": "Are you sure you want to remove \"{{title}}\" from your favorites?",
-  "artworkSoldLabel": "Sold"
+  "artworkSoldLabel": "Sold",
+
+  "viewOrientationTitle": "How would you like to view the exhibition?",
+  "viewOrientationHint": "You can change this later with the button at the top.",
+  "viewOrientationLandscape": "Landscape",
+  "viewOrientationPortrait": "Portrait",
+  "viewOrientationSwitchToPortrait": "Portrait",
+  "viewOrientationSwitchToLandscape": "Landscape"
 }

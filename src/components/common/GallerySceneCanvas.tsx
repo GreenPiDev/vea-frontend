@@ -12,6 +12,8 @@ import {
   type NavigationMode,
 } from "../../lib/navigationMode";
 import { enterMobileImmersive, exitMobileImmersive } from "../../lib/mobileImmersive";
+import { setViewOrientation, useViewOrientation, type ViewOrientation } from "../../lib/viewOrientation";
+import ViewOrientationChooser from "../scene/ViewOrientationChooser";
 import NavigationModeSwitch from "./NavigationModeSwitch";
 import LoadingScreen from "./LoadingScreen";
 
@@ -57,6 +59,7 @@ function GallerySceneCanvas({
   const [touchDevice] = useState(isTouchPrimaryDevice);
   const [navigationMode, setNavigationMode] = useState<NavigationMode>(loadNavigationMode);
   const immersiveRequestedRef = useRef(false);
+  const viewOrientation = useViewOrientation();
 
   // Leaving the 3D scene (back button, browser back, route change) hands the phone back in portrait.
   useEffect(() => {
@@ -71,13 +74,19 @@ function GallerySceneCanvas({
     saveNavigationMode(mode);
   }
 
-  // Direct-URL entries (no exhibition-card tap) still need a user gesture for mobile fullscreen + landscape:
-  // the visitor's first touch on the scene supplies it (this used to be the start card's tap). Only once, so
-  // a visitor who leaves fullscreen isn't pulled back in on every tap.
+  // Direct-URL entries (no exhibition-card tap) still need a user gesture for mobile fullscreen + orientation
+  // lock: the visitor's first touch on the scene supplies it. Only once, so a visitor who leaves fullscreen
+  // isn't pulled back in on every tap. With no orientation chosen yet the chooser's tap does it instead.
   function onFirstTouch() {
-    if (!touchDevice || immersiveRequestedRef.current) return;
+    if (!touchDevice || immersiveRequestedRef.current || viewOrientation === null) return;
     immersiveRequestedRef.current = true;
-    void enterMobileImmersive();
+    void enterMobileImmersive(viewOrientation);
+  }
+
+  function chooseOrientation(orientation: ViewOrientation) {
+    setViewOrientation(orientation);
+    immersiveRequestedRef.current = true;
+    void enterMobileImmersive(orientation);
   }
 
   return (
@@ -108,6 +117,10 @@ function GallerySceneCanvas({
           only get click mode (no keyboard/pointer lock), and walk mode is dev-only (2026-12-14): in a
           production build there is no switch at all, so keyboard mode can't be reached. */}
       {!touchDevice && isWalkModeAvailable() && <NavigationModeSwitch mode={navigationMode} onChange={changeMode} />}
+
+      {/* Phones/tablets, first visit: landscape or portrait? (lib/viewOrientation.ts — remembered, and
+          switchable later from the HUD's OrientationToggleButton.) Outside the wrapper, like the switch. */}
+      {touchDevice && viewOrientation === null && <ViewOrientationChooser onChoose={chooseOrientation} />}
     </>
   );
 }
