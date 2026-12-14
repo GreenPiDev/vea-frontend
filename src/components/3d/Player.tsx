@@ -9,6 +9,7 @@ import { angleDelta, clearNavigation, type NavigationRequest } from "./clickNavi
 import { collidesOnLevel, floorYAt, levelAt, levelNav, moveOnLevels, stepTowardOnLevels } from "./levels";
 import type { NavigationMode } from "../../lib/navigationMode";
 import { addMouseMovement, applyPitch, consumeLook } from "./mouseLookSmoothing";
+import { keepRendering } from "./FrameScheduler";
 
 /**
  * WASD pace (m/s). A calm museum stroll (~2 m/s with the narrower camera, see cameraFov.ts) — the old
@@ -53,8 +54,12 @@ interface PlayerProps {
 export default function Player({ onLockChange, seatedSpot, navigationMode, navigation }: PlayerProps) {
   const { camera, invalidate, gl } = useThree();
   // Sitting down / standing up comes from outside the Canvas (HUD button, Enter) — wake the on-demand loop
-  // so the frame below picks it up (FrameScheduler.tsx keeps it going while the camera eases).
-  useEffect(() => invalidate(), [seatedSpot, invalidate]);
+  // so the frame below picks it up (FrameScheduler.tsx keeps it going while the camera eases). keepRendering:
+  // the first frame after idle doesn't move the camera yet, which alone would let the loop stop again.
+  useEffect(() => {
+    keepRendering();
+    invalidate();
+  }, [seatedSpot, invalidate]);
   const { layout } = useExhibition();
   // Collider sets per walking level (one level unless the room has a mezzanine, levels.ts). A routed walk may
   // pass through furniture, never through a wall (that's how a visitor ended up outside the room).

@@ -23,7 +23,8 @@ import ArtworkIconProjector, { type ArtworkIconPosition } from "./ArtworkIconPro
 import SeatProximityTracker from "./SeatProximityTracker";
 import ClickNavigation from "./ClickNavigation";
 import WalkArtworkPicker from "./WalkArtworkPicker";
-import ArtworkGoTo, { type ArtworkGoToRequest } from "./ArtworkGoTo";
+import ArtworkGoTo from "./ArtworkGoTo";
+import type { ArtworkGoToStore } from "../../lib/artworkGoToStore";
 import { createNavigationRequest } from "./clickNavigationGeometry";
 import { fovAtZoom, fovForAspect, type CameraZoom } from "./cameraFov";
 import type { NavigationMode } from "../../lib/navigationMode";
@@ -110,7 +111,7 @@ interface SceneProps {
   /** Click/tap on a painting's wall label. */
   onLabelClick?: (artworkId: string) => void;
   /** Walk to a painting chosen outside the Canvas (the thumbnail rail). */
-  goToArtwork?: ArtworkGoToRequest | null;
+  goToStore?: ArtworkGoToStore;
 }
 
 export default function Scene({
@@ -123,7 +124,7 @@ export default function Scene({
   navigationMode,
   onArtworkClick,
   onLabelClick,
-  goToArtwork = null,
+  goToStore,
 }: SceneProps) {
   // Click-to-go request shared by ClickNavigation (writes) and Player (reads every frame).
   const [navigation] = useState(createNavigationRequest);
@@ -182,7 +183,7 @@ export default function Scene({
           navigationMode={navigationMode}
           navigation={navigation}
         />
-        <ArtworkGoTo request={goToArtwork} navigation={navigation} />
+        {goToStore && <ArtworkGoTo store={goToStore} navigation={navigation} />}
         {navigationMode === "walk" && onArtworkClick && <WalkArtworkPicker onArtworkClick={onArtworkClick} onLabelClick={onLabelClick} />}
         {navigationMode === "click" && (
           <ClickNavigation

@@ -88,15 +88,24 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
   // would invalidate the wallRunId every already-placed artwork's
   // positionData points at, silently dropping them from the scene. Color/
   // texture/wallHeight stay editable regardless (cosmetic only).
+  // Exception: a locked *rectangle* may still grow (never shrink). Its wall
+  // ids (north/south/east/west) don't depend on the size, artworks are placed
+  // by wall + order/alongFraction, and furniture/lamps/spawn keep their
+  // absolute positions inside the larger, still-centred room — so nothing
+  // already placed is lost. Shrinking could push those outside the walls.
   const usageCount = editing?._count?.exhibitions ?? 0;
   const isShapeLocked = usageCount > 0;
+  const lockedRect = isShapeLocked && editing?.roomShape.kind === 'rectangle' ? editing.roomShape : null;
+  const widthRange = lockedRect ? { ...RECT_WIDTH_RANGE, min: lockedRect.width } : RECT_WIDTH_RANGE;
+  const depthRange = lockedRect ? { ...RECT_DEPTH_RANGE, min: lockedRect.depth } : RECT_DEPTH_RANGE;
+  const canEditRectSize = shapeKind === 'rectangle' && (!isShapeLocked || !!lockedRect);
 
-  const rectWidthCheck = parseDimension(rectWidth, RECT_WIDTH_RANGE);
-  const rectDepthCheck = parseDimension(rectDepth, RECT_DEPTH_RANGE);
+  const rectWidthCheck = parseDimension(rectWidth, widthRange);
+  const rectDepthCheck = parseDimension(rectDepth, depthRange);
   const wallHeightCheck = parseDimension(wallHeight, WALL_HEIGHT_RANGE);
 
   const isPending = create.isPending || update.isPending;
-  const isRectangleValid = isShapeLocked || shapeKind !== 'rectangle' || (rectWidthCheck.isValid && rectDepthCheck.isValid);
+  const isRectangleValid = !canEditRectSize || (rectWidthCheck.isValid && rectDepthCheck.isValid);
   const canSubmit = wallHeightCheck.isValid && isRectangleValid && (isShapeLocked || shapeKind === 'rectangle' || grid.canSubmit);
 
   // Live floor-plan preview of the in-progress (not-yet-saved) room shape, for
@@ -105,22 +114,18 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
   // round-tripped API response. Shape-locked templates use the original stored
   // shape (same values handleSubmit echoes back unchanged).
   const lockedShapeForPreview = isShapeLocked ? editing!.roomShape : null;
-  // Rectangle room size as edited (or as stored, when shape-locked) — the mezzanine editor's room.
+  // Rectangle room size as edited (a locked rectangle can still grow) — the mezzanine editor's room.
   const rectSize: [number, number] | null =
-    lockedShapeForPreview?.kind === 'rectangle'
-      ? [lockedShapeForPreview.width, lockedShapeForPreview.depth]
-      : rectWidthCheck.isValid && rectDepthCheck.isValid
-        ? [rectWidthCheck.value, rectDepthCheck.value]
+    rectWidthCheck.isValid && rectDepthCheck.isValid
+      ? [rectWidthCheck.value, rectDepthCheck.value]
+      : lockedRect
+        ? [lockedRect.width, lockedRect.depth]
         : null;
   // Mezzanines exist in rectangle rooms only (mezzanineTemplate.ts).
   const liveMezzanine = shapeKind === 'rectangle' ? (mezzanine.mezzanine ?? undefined) : undefined;
   const liveBlueprint = useMemo(() => {
     if (shapeKind === 'rectangle') {
-      if (lockedShapeForPreview?.kind === 'rectangle') {
-        return rectangleBlueprint([lockedShapeForPreview.width, lockedShapeForPreview.depth], [], undefined, liveMezzanine);
-      }
-      if (!rectWidthCheck.isValid || !rectDepthCheck.isValid) return null;
-      return rectangleBlueprint([rectWidthCheck.value, rectDepthCheck.value], [], undefined, liveMezzanine);
+      return rectSize ? rectangleBlueprint(rectSize, [], undefined, liveMezzanine) : null;
     }
     if (lockedShapeForPreview?.kind === 'custom') {
       return customBlueprint(lockedShapeForPreview.cells, 1, lockedShapeForPreview.spawn);
@@ -130,10 +135,8 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
   }, [
     shapeKind,
     lockedShapeForPreview,
-    rectWidthCheck.isValid,
-    rectWidthCheck.value,
-    rectDepthCheck.isValid,
-    rectDepthCheck.value,
+    rectSize?.[0],
+    rectSize?.[1],
     grid.canSubmit,
     grid.floorCellList,
     grid.spawnCell,
@@ -147,8 +150,9 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
 
     // Always sent now, even shape-locked — ceilingLights is editable regardless
     // of the lock (see vea-api's shapeChanged), echoing the original
-    // width/depth or cells/spawn unchanged in that case so the server's
-    // shape-diff check sees no real shape change, only ceilingLights.
+    // cells/spawn (and the mezzanine) unchanged in that case so the server's
+    // shape-diff check sees no real shape change. A locked rectangle's
+    // width/depth are sent as edited — the server accepts growth only.
     const lockedShape = isShapeLocked ? editing!.roomShape : null;
     const hasMezzanine = lockedShape?.kind === 'rectangle' ? !!lockedShape.mezzanine : !!liveMezzanine;
     // Without a mezzanine, everything stands on the floor.
@@ -157,8 +161,8 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
       shapeKind === 'rectangle'
         ? {
             kind: 'rectangle' as const,
-            width: lockedShape?.kind === 'rectangle' ? lockedShape.width : rectWidthCheck.value,
-            depth: lockedShape?.kind === 'rectangle' ? lockedShape.depth : rectDepthCheck.value,
+            width: rectWidthCheck.value,
+            depth: rectDepthCheck.value,
             ceilingLightsEnabled,
             ceilingLights: ceilingLights.lights,
             furniture: hasMezzanine ? furniture.items : floorFurniture,
@@ -226,7 +230,9 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
 
       {isShapeLocked ? (
         <p className="rounded-md border border-brand-300 bg-brand-100 px-3 py-2 text-sm text-brand-800">
-          {t('exhibitionTemplateShapeLocked', { count: usageCount, size: roomSizeLabel(editing!) })}
+          {lockedRect
+            ? t('exhibitionTemplateShapeGrowOnly', { count: usageCount, size: roomSizeLabel(editing!) })
+            : t('exhibitionTemplateShapeLocked', { count: usageCount, size: roomSizeLabel(editing!) })}
         </p>
       ) : (
         <div className="flex flex-col gap-1 text-sm text-brand-800">
@@ -245,14 +251,14 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
       )}
 
       <div className="grid grid-cols-3 gap-3">
-        {!isShapeLocked && shapeKind === 'rectangle' && (
+        {canEditRectSize && (
           <>
             <label className="flex flex-col gap-1 text-sm text-brand-800">
               {t('exhibitionTemplateFormRoomWidth')}
               <input
                 type="number"
-                min={RECT_WIDTH_RANGE.min}
-                max={RECT_WIDTH_RANGE.max}
+                min={widthRange.min}
+                max={widthRange.max}
                 step={0.5}
                 value={rectWidth}
                 onChange={(e) => setRectWidth(e.target.value)}
@@ -262,18 +268,18 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
                 <span className="text-xs text-red-600">{t('exhibitionTemplateFormEmptyError')}</span>
               ) : !rectWidthCheck.isValid ? (
                 <span className="text-xs text-red-600">
-                  {t('exhibitionTemplateFormRangeError', RECT_WIDTH_RANGE)}
+                  {t('exhibitionTemplateFormRangeError', widthRange)}
                 </span>
               ) : (
-                <span className="text-xs text-brand-500">{t('exhibitionTemplateFormRangeHint', RECT_WIDTH_RANGE)}</span>
+                <span className="text-xs text-brand-500">{t('exhibitionTemplateFormRangeHint', widthRange)}</span>
               )}
             </label>
             <label className="flex flex-col gap-1 text-sm text-brand-800">
               {t('exhibitionTemplateFormRoomDepth')}
               <input
                 type="number"
-                min={RECT_DEPTH_RANGE.min}
-                max={RECT_DEPTH_RANGE.max}
+                min={depthRange.min}
+                max={depthRange.max}
                 step={0.5}
                 value={rectDepth}
                 onChange={(e) => setRectDepth(e.target.value)}
@@ -283,10 +289,10 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
                 <span className="text-xs text-red-600">{t('exhibitionTemplateFormEmptyError')}</span>
               ) : !rectDepthCheck.isValid ? (
                 <span className="text-xs text-red-600">
-                  {t('exhibitionTemplateFormRangeError', RECT_DEPTH_RANGE)}
+                  {t('exhibitionTemplateFormRangeError', depthRange)}
                 </span>
               ) : (
-                <span className="text-xs text-brand-500">{t('exhibitionTemplateFormRangeHint', RECT_DEPTH_RANGE)}</span>
+                <span className="text-xs text-brand-500">{t('exhibitionTemplateFormRangeHint', depthRange)}</span>
               )}
             </label>
           </>

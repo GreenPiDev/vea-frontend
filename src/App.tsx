@@ -11,10 +11,15 @@ import ArtworkLabelModal from "./components/ArtworkLabelModal";
 import ArtworkThumbnailRail from "./components/ArtworkThumbnailRail";
 import ArtworkIconOverlay from "./components/ArtworkIconOverlay";
 import { createIconPositionStore } from "./lib/iconPositionStore";
-import type { ArtworkGoToRequest } from "./components/3d/ArtworkGoTo";
+import { createArtworkGoToStore } from "./lib/artworkGoToStore";
 import GallerySceneCanvas from "./components/common/GallerySceneCanvas";
 import FullscreenToggleButton from "./components/common/FullscreenToggleButton";
 import LoadingScreen from "./components/common/LoadingScreen";
+import ExhibitionActionBar from "./components/scene/ExhibitionActionBar";
+import MusicToggleButton from "./components/scene/MusicToggleButton";
+import { ActionBarButton, ActionBarDivider } from "./components/scene/ExhibitionActionBar";
+import { ChevronLeftIcon, ChevronRightIcon, SkipToStartIcon } from "./components/layout/icons";
+import { stepArtworkIndex } from "./lib/artworkStepper";
 import Header from "./components/layout/Header";
 import { useAuth } from "./lib/auth/AuthContext";
 import { usePublicExhibitions, useExhibition } from "./lib/api/domains/exhibitions";
@@ -54,8 +59,9 @@ export default function App() {
   const overlayOpen = Boolean(selectedArtwork || labelArtwork);
   const [nearestSeat, setNearestSeat] = useState<SeatSpot | null>(null);
   const [seatedSpot, setSeatedSpot] = useState<SeatSpot | null>(null);
-  // Thumbnail-rail click → teleport in front of that painting (ArtworkGoTo.tsx inside the Canvas).
-  const [goToArtwork, setGoToArtwork] = useState<ArtworkGoToRequest | null>(null);
+  // Thumbnail rail / action bar → go to a painting (ArtworkGoTo.tsx inside the Canvas), through a store
+  // rather than state so a request doesn't re-render the Canvas tree (lib/artworkGoToStore.ts).
+  const [goToStore] = useState(createArtworkGoToStore);
   // Seçim anında true olup `exhibition` hazır olunca otomatik false'a dönen
   // bu bayrak, kart tıklamasından sonra (sergi önbellekte olsa bile)
   // LoadingScreen'in garanti gösterilmesini sağlıyor (bkz.
@@ -152,11 +158,54 @@ export default function App() {
   }
 
   // Thumbnail rail: stand up if seated, then teleport in front of the painting (ArtworkGoTo.tsx).
-  // `seq` makes clicking the same thumbnail again a fresh request (e.g. after wandering off).
-  function walkToArtwork(artwork: Artwork) {
+  // `glide`: slide there instead of teleporting (the action bar's first/previous/next).
+  function walkToArtwork(artwork: Artwork, glide = false) {
     if (seatedSpot) setSeatedSpot(null);
-    setGoToArtwork((prev) => ({ artworkId: artwork.id, seq: (prev?.seq ?? 0) + 1 }));
+    currentArtworkIdRef.current = artwork.id;
+    goToStore.request({ artworkId: artwork.id, glide });
   }
+
+  // Action bar's first/previous/next: stepped from the painting the visitor is at — the one they were last
+  // sent to, or the one they walked up to themselves (the nearest in-range painting, when it changes). A ref:
+  // nothing on screen shows it, so changing it must not re-render.
+  const currentArtworkIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (nearestArtworkId) currentArtworkIdRef.current = nearestArtworkId;
+  }, [nearestArtworkId]);
+
+  function goToArtworkAt(index: number) {
+    const artwork = exhibitionArtworks[index];
+    if (artwork) walkToArtwork(artwork, true);
+  }
+
+  function stepArtwork(dir: 1 | -1) {
+    const current = exhibitionArtworks.findIndex((a) => a.id === currentArtworkIdRef.current);
+    goToArtworkAt(stepArtworkIndex(current, exhibitionArtworks.length, dir));
+  }
+
+  // The memoised GallerySceneCanvas gets callbacks that never change identity; they read the latest handlers
+  // from this ref, so App re-renders (nearest painting, open card, seat hint) don't reach the Canvas tree.
+  const sceneHandlersRef = useRef({
+    artworkClick: (_id: string) => {},
+    labelClick: (_id: string) => {},
+  });
+  sceneHandlersRef.current = {
+    artworkClick: (id) => {
+      const artwork = exhibitionArtworks.find((a) => a.id === id);
+      if (artwork) openArtworkDetail(artwork);
+    },
+    labelClick: (id) => {
+      const artwork = exhibitionArtworks.find((a) => a.id === id);
+      if (artwork) openArtworkLabel(artwork);
+    },
+  };
+  const [sceneCallbacks] = useState(() => ({
+    onArtworkClick: (id: string) => sceneHandlersRef.current.artworkClick(id),
+    onLabelClick: (id: string) => sceneHandlersRef.current.labelClick(id),
+    onCanvasReady: (el: HTMLCanvasElement) => {
+      canvasElRef.current = el;
+    },
+  }));
 
   // From the label to the full card: pointer-lock state carries over (closing the card resumes it).
   function showLabelDetails(artwork: Artwork) {
@@ -266,21 +315,14 @@ export default function App() {
       {showExhibitionLoadingScreen && <LoadingScreen />}
       <GallerySceneCanvas
         exhibition={exhibition}
-        overlayHidden={locked || overlayOpen}
         onLockChange={setLocked}
         onIconPositionsChange={iconStore.set}
-        onCanvasReady={(el) => (canvasElRef.current = el)}
+        onCanvasReady={sceneCallbacks.onCanvasReady}
         seatedSpot={seatedSpot}
         onNearestSeatChange={setNearestSeat}
-        onArtworkClick={(id) => {
-          const artwork = exhibitionArtworks.find((a) => a.id === id);
-          if (artwork) openArtworkDetail(artwork);
-        }}
-        onLabelClick={(id) => {
-          const artwork = exhibitionArtworks.find((a) => a.id === id);
-          if (artwork) openArtworkLabel(artwork);
-        }}
-        goToArtwork={goToArtwork}
+        onArtworkClick={sceneCallbacks.onArtworkClick}
+        onLabelClick={sceneCallbacks.onLabelClick}
+        goToStore={goToStore}
       />
 
       {/* Hidden while pointer-locked (the cursor is captured — nothing to click) and while a card is open. */}
@@ -288,7 +330,7 @@ export default function App() {
         <ArtworkThumbnailRail
           artworks={exhibitionArtworks}
           activeId={nearestArtworkId}
-          onSelect={walkToArtwork}
+          onSelect={(artwork) => walkToArtwork(artwork)}
         />
       )}
 
@@ -330,6 +372,25 @@ export default function App() {
           {t(seatedSpot ? "seatStandHint" : "seatInteractHint")}
         </button>
       )}
+
+      {/* Visitor actions (music, …). Hidden like the thumbnail rail while pointer-locked or a card is open. */}
+      <ExhibitionActionBar hidden={overlayOpen || locked}>
+        {exhibitionArtworks.length > 0 && (
+          <>
+            <ActionBarButton label={t("actionGoToFirstArtwork")} onClick={() => goToArtworkAt(0)}>
+              <SkipToStartIcon className="h-5 w-5" />
+            </ActionBarButton>
+            <ActionBarButton label={t("actionPreviousArtwork")} onClick={() => stepArtwork(-1)}>
+              <ChevronLeftIcon className="h-5 w-5" />
+            </ActionBarButton>
+            <ActionBarButton label={t("actionNextArtwork")} onClick={() => stepArtwork(1)}>
+              <ChevronRightIcon className="h-5 w-5" />
+            </ActionBarButton>
+            <ActionBarDivider />
+          </>
+        )}
+        <MusicToggleButton />
+      </ExhibitionActionBar>
 
       {labelArtwork && (
         <ArtworkLabelModal

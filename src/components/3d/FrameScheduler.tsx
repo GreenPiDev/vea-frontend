@@ -32,6 +32,20 @@ const EPSILON = 1e-6;
  */
 const loopState = { continuous: false };
 
+/** Set by keepRendering(): draw at least until then, even if nothing has moved yet. */
+let externalActiveUntil = 0;
+
+/**
+ * Keep the loop drawing for a moment, for motion started outside a frame by DOM UI (the action bar's glide).
+ * invalidate() alone isn't enough there: the first frame after an idle pause has a ~zero delta (the idle gap
+ * is dropped from the clock, below — and with the browser's coarse timer it is often exactly 0), so the
+ * camera doesn't move yet, this scheduler sees "no change" and stops — the walk then waited until the pointer
+ * happened to move over the canvas (2026-12-14). Canvas input doesn't need this: it wakes the loop with a tail.
+ */
+export function keepRendering(ms: number = TAIL_MS): void {
+  externalActiveUntil = Math.max(externalActiveUntil, performance.now() + ms);
+}
+
 /** Drives the on-demand loop — mount once inside the Canvas. */
 export default function FrameScheduler() {
   const gl = useThree((s) => s.gl);
@@ -116,7 +130,7 @@ export default function FrameScheduler() {
     }
 
     const outline = takeOutlineActivity();
-    continuing.current = now < activeUntil.current || outline === "fading";
+    continuing.current = now < activeUntil.current || now < externalActiveUntil || outline === "fading";
     if (continuing.current) {
       invalidate();
     } else if (outline === "breathing") {

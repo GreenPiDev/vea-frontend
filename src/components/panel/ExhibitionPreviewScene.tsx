@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Exhibition } from '../3d/exhibitions';
 import GallerySceneCanvas from '../common/GallerySceneCanvas';
@@ -21,6 +20,9 @@ interface ExhibitionPreviewSceneProps {
 // and back-navigation target. Everything else (the 3D canvas, the
 // instructions overlay, the HUD) is this one component, so each page
 // component is now just data-fetching glue.
+// The preview shows nothing that depends on pointer lock.
+const ignoreLockChange = () => {};
+
 export default function ExhibitionPreviewScene({
   exhibition,
   showLoadingScreen,
@@ -28,7 +30,6 @@ export default function ExhibitionPreviewScene({
   onBack,
 }: ExhibitionPreviewSceneProps) {
   const { t } = useTranslation();
-  const [locked, setLocked] = useState(false);
   const forcedLandscape = useForcedLandscape();
 
   if (showLoadingScreen) {
@@ -52,8 +53,7 @@ export default function ExhibitionPreviewScene({
     <div className={`app-root${forcedLandscape ? " force-landscape" : ""}`}>
       <GallerySceneCanvas
         exhibition={exhibition}
-        overlayHidden={locked}
-        onLockChange={setLocked}
+        onLockChange={ignoreLockChange}
       />
 
       <div className="fixed right-3 top-3 z-40 rounded-md bg-black/55 px-3 py-1.5 text-sm font-medium text-white backdrop-blur">

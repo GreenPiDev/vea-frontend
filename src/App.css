@@ -31,23 +31,6 @@
   inset: 0;
 }
 
-.instructions-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 8vh;
-  pointer-events: none;
-  transition: opacity 0.5s ease;
-  opacity: 1;
-}
-
-.instructions-overlay.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .instructions-card {
   background: rgba(20, 20, 18, 0.55);
   backdrop-filter: blur(14px) saturate(140%);
@@ -68,19 +51,6 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(246, 245, 241, 0.6);
-}
-
-.instructions-text {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-  font-weight: 400;
-}
-
-.instructions-hint {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: rgba(246, 245, 241, 0.55);
 }
 
 .hud-controls {

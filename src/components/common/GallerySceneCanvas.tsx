@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useState } from "react";
+import { memo, Suspense, useEffect, useRef, useState } from "react";
 import Scene from "../3d/Scene";
 import type { ArtworkIconPosition } from "../3d/ArtworkIconProjector";
-import type { ArtworkGoToRequest } from "../3d/ArtworkGoTo";
+import type { ArtworkGoToStore } from "../../lib/artworkGoToStore";
 import type { Exhibition } from "../3d/exhibitions";
 import type { SeatSpot } from "../3d/seating";
 import {
@@ -11,7 +11,6 @@ import {
   type NavigationMode,
 } from "../../lib/navigationMode";
 import { enterMobileImmersive, exitMobileImmersive } from "../../lib/mobileImmersive";
-import GalleryInstructionsOverlay from "./GalleryInstructionsOverlay";
 import NavigationModeSwitch from "./NavigationModeSwitch";
 import LoadingScreen from "./LoadingScreen";
 
@@ -21,7 +20,6 @@ let pendingImmersiveExit: ReturnType<typeof setTimeout> | undefined;
 
 interface GallerySceneCanvasProps {
   exhibition: Exhibition;
-  overlayHidden: boolean;
   onLockChange: (locked: boolean) => void;
   /** Omitted → no icon projection at all (a screen that shows no "i" icons). */
   onIconPositionsChange?: (positions: ArtworkIconPosition[]) => void;
@@ -32,21 +30,20 @@ interface GallerySceneCanvasProps {
   onArtworkClick?: (artworkId: string) => void;
   /** Click/tap on a painting's wall label. */
   onLabelClick?: (artworkId: string) => void;
-  /** Walk to a painting chosen outside the Canvas (the thumbnail rail). */
-  goToArtwork?: ArtworkGoToRequest | null;
+  /** Requests to go to a painting chosen outside the Canvas (the thumbnail rail, the action bar). */
+  goToStore?: ArtworkGoToStore;
 }
 
-// The `#gallery-canvas-wrapper` + Suspense + <Scene> + instructions-card
-// combo — identical across every full-bleed 3D scene screen (App.tsx's
-// gallery route, both preview pages). `overlayHidden` lets each caller
-// decide when the "click to start" card should disappear beyond just
-// `locked` (App.tsx also hides it while an artwork detail card is open).
+// The `#gallery-canvas-wrapper` + Suspense + <Scene> combo — identical across
+// every full-bleed 3D scene screen (App.tsx's gallery route, both preview
+// pages). There is no "how to move / click to start" card any more (removed
+// 2026-12-14, user decision): the scene is usable from the first frame, a
+// click on the canvas starts pointer lock in walk mode.
 // Also owns the navigation mode (click-to-go vs. WASD walk, bottom-left
 // switch) and the mobile fullscreen/landscape lifecycle, so every 3D screen
 // gets both without per-caller wiring.
-export default function GallerySceneCanvas({
+function GallerySceneCanvas({
   exhibition,
-  overlayHidden,
   onLockChange,
   onIconPositionsChange,
   onCanvasReady,
@@ -54,13 +51,11 @@ export default function GallerySceneCanvas({
   onNearestSeatChange,
   onArtworkClick,
   onLabelClick,
-  goToArtwork,
+  goToStore,
 }: GallerySceneCanvasProps) {
   const [touchDevice] = useState(isTouchPrimaryDevice);
   const [navigationMode, setNavigationMode] = useState<NavigationMode>(loadNavigationMode);
-  // Click mode has no pointer lock to signal "the visitor is in" — the first tap on the instructions
-  // card is that signal instead (and the user gesture mobile fullscreen needs).
-  const [clickModeStarted, setClickModeStarted] = useState(false);
+  const immersiveRequestedRef = useRef(false);
 
   // Leaving the 3D scene (back button, browser back, route change) hands the phone back in portrait.
   useEffect(() => {
@@ -73,16 +68,16 @@ export default function GallerySceneCanvas({
   function changeMode(mode: NavigationMode) {
     setNavigationMode(mode);
     saveNavigationMode(mode);
-    // Switching into click mode is itself a deliberate interaction — don't show the start card again.
-    if (mode === "click") setClickModeStarted(true);
   }
 
-  function startClickMode() {
-    setClickModeStarted(true);
+  // Direct-URL entries (no exhibition-card tap) still need a user gesture for mobile fullscreen + landscape:
+  // the visitor's first touch on the scene supplies it (this used to be the start card's tap). Only once, so
+  // a visitor who leaves fullscreen isn't pulled back in on every tap.
+  function onFirstTouch() {
+    if (!touchDevice || immersiveRequestedRef.current) return;
+    immersiveRequestedRef.current = true;
     void enterMobileImmersive();
   }
-
-  const instructionsHidden = overlayHidden || (navigationMode === "click" && clickModeStarted);
 
   return (
     <>
@@ -90,7 +85,7 @@ export default function GallerySceneCanvas({
           the "click re-engages pointer lock" behavior to clicks that land on
           the 3D canvas itself, so clicking UI on top (detail card, lightbox,
           HUD buttons) can't silently re-lock the camera behind it. */}
-      <div id="gallery-canvas-wrapper" className="gallery-canvas-wrapper">
+      <div id="gallery-canvas-wrapper" className="gallery-canvas-wrapper" onPointerDownCapture={onFirstTouch}>
         <Suspense fallback={<LoadingScreen />}>
           <Scene
             key={exhibition.id}
@@ -103,21 +98,9 @@ export default function GallerySceneCanvas({
             navigationMode={navigationMode}
             onArtworkClick={onArtworkClick}
             onLabelClick={onLabelClick}
-            goToArtwork={goToArtwork}
+            goToStore={goToStore}
           />
         </Suspense>
-
-        {/* Lives inside the wrapper (not as a sibling) so a click here still
-            counts toward PointerLockControls' scoped `selector` re-lock
-            listener — this is the "click to start/resume" prompt. In click
-            mode it catches the first tap itself instead (see above). */}
-        <GalleryInstructionsOverlay
-          title={exhibition.name}
-          hidden={instructionsHidden}
-          navigationMode={navigationMode}
-          touchDevice={touchDevice}
-          onStart={navigationMode === "click" ? startClickMode : undefined}
-        />
       </div>
 
       {/* Outside the wrapper, so using the switch never triggers a pointer-lock re-engage. Touch devices
@@ -126,3 +109,8 @@ export default function GallerySceneCanvas({
     </>
   );
 }
+
+// Memoised: App's own state (nearest painting, the open card, the seat hint…) changes while the visitor moves,
+// and re-rendering the whole Canvas tree for it showed up as hitches in the middle of a glide. Callers pass
+// stable callbacks (App.tsx keeps them in a ref).
+export default memo(GallerySceneCanvas);
