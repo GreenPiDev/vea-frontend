@@ -11,6 +11,9 @@ interface AuthBarProps {
    * so the plain-text login link stays readable/consistent with the brand
    * title in both. */
   atTop?: boolean;
+  /** "bar" (default): one row with "|" separators and the bell, for the desktop header. "menu": a vertical
+   * list for Header's mobile menu panel — no bell (the mobile header shows it beside the menu button). */
+  variant?: 'bar' | 'menu';
 }
 
 // Plain-text link matching "Giriş Yap"'s treatment (color mirrors Header's
@@ -21,11 +24,24 @@ function HeaderTextLink({
   atTop,
   onClick,
   children,
+  block,
 }: {
   atTop?: boolean;
   onClick: () => void;
   children: React.ReactNode;
+  block?: boolean;
 }) {
+  if (block) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="block w-full cursor-pointer rounded-md px-3 py-3 text-left text-base font-medium text-brand-900 hover:bg-brand-100"
+      >
+        {children}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -52,7 +68,8 @@ function HeaderTextLink({
 // this component doesn't need to know about roles. Email isn't shown here
 // — it's PanelLayout's header that surfaces it, once the user is actually
 // inside a panel; this row is just the entry points (bell/Panel/Çıkış Yap).
-export default function AuthBar({ atTop }: AuthBarProps) {
+export default function AuthBar({ atTop, variant = 'bar' }: AuthBarProps) {
+  const isMenu = variant === 'menu';
   const { t } = useTranslation();
   const { isAuthenticated, logout } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
@@ -60,30 +77,34 @@ export default function AuthBar({ atTop }: AuthBarProps) {
 
   const items: React.ReactNode[] = isAuthenticated
     ? [
-        <NotificationBell key="bell" atTop={atTop} />,
-        <HeaderTextLink key="panel" atTop={atTop} onClick={() => navigate('/dashboard')}>
+        ...(isMenu ? [] : [<NotificationBell key="bell" atTop={atTop} />]),
+        <HeaderTextLink key="panel" atTop={atTop} block={isMenu} onClick={() => navigate('/dashboard')}>
           {t('panelOpen')}
         </HeaderTextLink>,
-        <HeaderTextLink key="logout" atTop={atTop} onClick={logout}>
+        <HeaderTextLink key="logout" atTop={atTop} block={isMenu} onClick={logout}>
           {t('authLogout')}
         </HeaderTextLink>,
       ]
     : [
-        <HeaderTextLink key="login" atTop={atTop} onClick={() => setShowLogin(true)}>
+        <HeaderTextLink key="login" atTop={atTop} block={isMenu} onClick={() => setShowLogin(true)}>
           {t('authBarLogin')}
         </HeaderTextLink>,
       ];
 
   return (
     <>
-      <div className="flex items-center gap-4">
-        {items.map((item, i) => (
-          <Fragment key={i}>
-            {i > 0 && <span className={atTop ? 'text-white/30' : 'text-brand-900/30'}>|</span>}
-            {item}
-          </Fragment>
-        ))}
-      </div>
+      {isMenu ? (
+        <div className="flex flex-col">{items}</div>
+      ) : (
+        <div className="flex items-center gap-4">
+          {items.map((item, i) => (
+            <Fragment key={i}>
+              {i > 0 && <span className={atTop ? 'text-white/30' : 'text-brand-900/30'}>|</span>}
+              {item}
+            </Fragment>
+          ))}
+        </div>
+      )}
 
       {showLogin &&
         createPortal(

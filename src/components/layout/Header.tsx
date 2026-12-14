@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import AuthBar from "../auth/AuthBar";
 import LanguageSwitcher from "../common/LanguageSwitcher";
+import NotificationBell from "../notifications/NotificationBell";
+import { useAuth } from "../../lib/auth/AuthContext";
+import { CloseIcon, MenuIcon } from "./icons";
 
 interface HeaderProps {
   /** Scrollable element to watch for show/hide + color transitions. Falls
@@ -21,6 +24,10 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
   const { t } = useTranslation();
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
+  // Mobile (< sm) only: the brand + language + auth links don't fit one row on a phone, so the links
+  // move into a drop-down panel behind a menu button. The bell stays in the row.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
   const lastYRef = useRef(0);
 
   useEffect(() => {
@@ -38,6 +45,7 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
         setHidden(false);
       } else {
         setAtTop(false);
+        setMenuOpen(false);
         if (y > lastY + DIRECTION_THRESHOLD) setHidden(true);
         else if (y < lastY - DIRECTION_THRESHOLD) setHidden(false);
       }
@@ -48,26 +56,63 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
     return () => target.removeEventListener("scroll", onScroll);
   }, [scrollTargetRef]);
 
+  // An open menu panel is light, so the bar above it goes solid too.
+  const transparent = atTop && !menuOpen;
+
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between px-4 transition-all duration-300 sm:px-6 ${
+      className={`fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 px-4 transition-all duration-300 sm:px-6 ${
         hidden ? "-translate-y-full" : "translate-y-0"
-      } ${atTop ? "bg-transparent" : "bg-brand-200/90 shadow-sm backdrop-blur-md"}`}
+      } ${transparent ? "bg-transparent" : "bg-brand-200/90 shadow-sm backdrop-blur-md"}`}
     >
       <Link
         to="/home"
-        className={`text-lg font-semibold tracking-wide transition-colors duration-300 ${
-          atTop ? "text-white" : "text-brand-900"
+        className={`min-w-0 truncate text-base font-semibold tracking-wide transition-colors duration-300 sm:text-lg ${
+          transparent ? "text-white" : "text-brand-900"
         }`}
       >
         {t("headerBrandTitle")}
       </Link>
-      <div className="flex items-center gap-4">
+
+      <div className="hidden flex-shrink-0 items-center gap-4 sm:flex">
         <LanguageSwitcher atTop={atTop} />
         <span className={atTop ? "text-white/30" : "text-brand-900/30"} aria-hidden="true">
           |
         </span>
         <AuthBar atTop={atTop} />
+      </div>
+
+      <div className="flex flex-shrink-0 items-center gap-1 sm:hidden">
+        {isAuthenticated && <NotificationBell atTop={transparent} />}
+        <button
+          type="button"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label={t(menuOpen ? "headerMenuClose" : "headerMenuOpen")}
+          aria-expanded={menuOpen}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-md transition-colors duration-300 ${
+            transparent ? "text-white hover:bg-white/15" : "text-brand-900 hover:bg-brand-100"
+          }`}
+        >
+          {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {/* Hidden with CSS rather than unmounted: AuthBar owns the login modal's state, and closing the
+          menu when "Giriş Yap" is tapped must not take the modal down with it. */}
+      <div
+        className={`absolute inset-x-0 top-full border-t border-brand-300/60 bg-brand-50 px-3 py-2 shadow-lg sm:hidden ${
+          menuOpen ? "block" : "hidden"
+        }`}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button")) setMenuOpen(false);
+        }}
+      >
+        <div className="px-3 py-3">
+          <LanguageSwitcher />
+        </div>
+        <div className="border-t border-brand-200 pt-1">
+          <AuthBar variant="menu" />
+        </div>
       </div>
     </header>
   );

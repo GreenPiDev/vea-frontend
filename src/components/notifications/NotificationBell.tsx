@@ -85,7 +85,9 @@ export default function NotificationBell({ atTop }: NotificationBellProps) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-lg bg-white shadow-lg ring-1 ring-brand-200">
+          {/* On a phone the bell isn't at the screen's right edge (the menu button sits beside it), so a
+              right-anchored w-80 panel ran off the left edge; there it spans the width under the h-16 bar. */}
+          <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-lg bg-white shadow-lg ring-1 ring-brand-200 max-sm:fixed max-sm:inset-x-3 max-sm:top-16 max-sm:w-auto max-sm:max-w-none">
             <div className="flex items-center justify-between border-b border-brand-100 px-4 py-2">
               <span className="text-sm font-semibold text-brand-900">{t('notificationsTitle')}</span>
               {count > 0 && (

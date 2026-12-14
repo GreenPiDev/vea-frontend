@@ -184,3 +184,34 @@
   text-align: left;
   overflow-wrap: break-word;
 }
+
+/* Phone: same card style as desktop (text top-left, work in the masked strip on the right) — only
+   tightened so the text column (≈ 60 % of a ~330 px card) isn't clipped by the 16:9 box. */
+@media (max-width: 700px) {
+  .exhibition-select {
+    padding: 84px 16px 24px;
+  }
+
+  .exhibition-select-subtitle {
+    margin-bottom: 24px;
+  }
+
+  .exhibition-select-grid {
+    gap: 16px;
+  }
+
+  .exhibition-select-card {
+    padding: 16px 18px;
+  }
+
+  .exhibition-select-name {
+    font-size: 18px;
+  }
+
+  .exhibition-select-card-subtitle {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
