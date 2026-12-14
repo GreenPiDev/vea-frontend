@@ -6,6 +6,7 @@ import type { Exhibition } from "../3d/exhibitions";
 import type { SeatSpot } from "../3d/seating";
 import {
   isTouchPrimaryDevice,
+  isWalkModeAvailable,
   loadNavigationMode,
   saveNavigationMode,
   type NavigationMode,
@@ -104,8 +105,9 @@ function GallerySceneCanvas({
       </div>
 
       {/* Outside the wrapper, so using the switch never triggers a pointer-lock re-engage. Touch devices
-          only get click mode (no keyboard/pointer lock), so there's nothing to switch there. */}
-      {!touchDevice && <NavigationModeSwitch mode={navigationMode} onChange={changeMode} />}
+          only get click mode (no keyboard/pointer lock), and walk mode is dev-only (2026-12-14): in a
+          production build there is no switch at all, so keyboard mode can't be reached. */}
+      {!touchDevice && isWalkModeAvailable() && <NavigationModeSwitch mode={navigationMode} onChange={changeMode} />}
     </>
   );
 }

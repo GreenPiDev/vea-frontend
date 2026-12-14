@@ -1,7 +1,8 @@
 // How the visitor moves through a 3D exhibition:
 // - "click": click-to-go (click the floor or a painting's floor marker, drag to look) — works with a mouse
-//   and with touch, so it's the only mode offered on touch-first devices.
-// - "walk": the original pointer-lock mouse-look + WASD.
+//   and with touch, so it's the only mode offered on touch-first devices. The default everywhere.
+// - "walk": the original pointer-lock mouse-look + WASD. DEV-ONLY (2026-12-14, user decision): in a production
+//   build it can't be entered at all — no switch is rendered and a stored "walk" is ignored.
 // The visitor's choice is remembered per browser (localStorage — a per-device convenience, not account data).
 
 export type NavigationMode = "click" | "walk";
@@ -14,8 +15,13 @@ export function isTouchPrimaryDevice(): boolean {
   return window.matchMedia("(pointer: coarse)").matches;
 }
 
+/** Walk (keyboard) mode and its bottom-left switch exist only in dev builds. Read at call time so tests can stub it. */
+export function isWalkModeAvailable(): boolean {
+  return import.meta.env.DEV;
+}
+
 export function loadNavigationMode(): NavigationMode {
-  if (isTouchPrimaryDevice()) return "click";
+  if (!isWalkModeAvailable() || isTouchPrimaryDevice()) return "click";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === "click" || stored === "walk") return stored;
