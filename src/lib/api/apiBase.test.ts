@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rewriteBackendUrls } from './apiBase';
+import { restoreBackendUrls, rewriteBackendUrls } from './apiBase';
 
 const BACKEND = 'http://localhost:3000';
 
@@ -24,5 +24,23 @@ describe('rewriteBackendUrls', () => {
       note: null,
     };
     expect(rewriteBackendUrls(input, BACKEND, '/api')).toEqual(input);
+  });
+});
+
+describe('restoreBackendUrls', () => {
+  it('turns proxied links back into backend-absolute ones, deeply', () => {
+    const input = {
+      imageUrl: '/api/files?key=a.jpg',
+      items: [{ url: '/api/files?key=b.jpg' }],
+    };
+    expect(restoreBackendUrls(input, BACKEND, '/api')).toEqual({
+      imageUrl: `${BACKEND}/files?key=a.jpg`,
+      items: [{ url: `${BACKEND}/files?key=b.jpg` }],
+    });
+  });
+
+  it('round-trips a response through rewrite + restore unchanged', () => {
+    const original = { imageUrl: `${BACKEND}/files?key=a.jpg`, title: '/apiary', price: 5, note: null };
+    expect(restoreBackendUrls(rewriteBackendUrls(original, BACKEND, '/api'), BACKEND, '/api')).toEqual(original);
   });
 });

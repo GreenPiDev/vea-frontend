@@ -9,7 +9,7 @@ import Tabs, { TabPanel, type TabItem } from '../common/Tabs';
 import { useCuratorNavItems } from './curatorNavItems';
 import ArtistDecisionBadge from './ArtistDecisionBadge';
 import OfferDetailsPanel from './OfferDetailsPanel';
-import { OFFER_STATUS_KEYS, formatAmount } from './offerDisplay';
+import { OFFER_STATUS_KEYS, formatAmount, offerStatusKey } from './offerDisplay';
 import { ARTWORK_STATUS_KEYS, formatDate } from './orgDetailFormat';
 import {
   artworkOfferStats,
@@ -277,7 +277,7 @@ function ArtworksTab({ artworks }: { artworks: ApiArtistDetailArtwork[] }) {
     {
       key: 'status',
       header: t('orgOfferStatus'),
-      render: (offer) => <Badge className={OFFER_STATUS_BADGE[offer.status]}>{t(OFFER_STATUS_KEYS[offer.status])}</Badge>,
+      render: (offer) => <Badge className={OFFER_STATUS_BADGE[offer.status]}>{t(offerStatusKey(offer))}</Badge>,
     },
     {
       key: 'decision',
@@ -507,7 +507,7 @@ function OffersTab({ offers }: { offers: ArtistOfferRow[] }) {
     {
       key: 'status',
       header: t('orgOfferStatus'),
-      render: (offer) => <Badge className={OFFER_STATUS_BADGE[offer.status]}>{t(OFFER_STATUS_KEYS[offer.status])}</Badge>,
+      render: (offer) => <Badge className={OFFER_STATUS_BADGE[offer.status]}>{t(offerStatusKey(offer))}</Badge>,
     },
     {
       key: 'decision',

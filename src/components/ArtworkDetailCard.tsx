@@ -3,16 +3,20 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Artwork } from './3d/artworks';
 import { useAuth } from '../lib/auth/AuthContext';
-import { useCreateOffer } from '../lib/api/domains/offers';
+import { useCreateOffer, useMyOfferForArtwork } from '../lib/api/domains/offers';
+import { formatDate } from './panel/orgDetailFormat';
 import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
-import { ApiError } from '../lib/api/client';
 import Login from './auth/Login';
 import { HeartIcon } from './layout/icons';
 import Tooltip from './layout/Tooltip';
 import { isArtworkSold } from '../lib/artworkSold';
 import { useMyFavoriteIds, useSetFavorite } from '../lib/api/domains/favorites';
 import ZoomableImage from './common/ZoomableImage';
+import GroupedAmountInput from './common/GroupedAmountInput';
+import { currencySymbol } from '../lib/currencies';
+import toast from 'react-hot-toast';
+import { isOfferAmountTooLarge, toMinorUnits } from '../lib/offerAmount';
 
 const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
   DRAFT: 'statusDraft',
@@ -49,15 +53,15 @@ interface ArtworkDetailCardProps {
  * this component only deals with its own content and close affordances.
  */
 export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, fullscreen = false }: ArtworkDetailCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const createOffer = useCreateOffer();
   const recordView = useRecordArtworkView();
   const [showOfferForm, setShowOfferForm] = useState(false);
   const [amount, setAmount] = useState('');
-  const [offerError, setOfferError] = useState<string | null>(null);
   const [showMinAmountWarning, setShowMinAmountWarning] = useState(false);
-  const [offerSent, setOfferSent] = useState(false);
+  // i18n key of the success message once an offer went out (a replacement reads differently).
+  const [offerSentKey, setOfferSentKey] = useState<string | null>(null);
   const [viewCount, setViewCount] = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // Anonymous visitor tapped the heart: show the inline login prompt, and once
@@ -83,6 +87,10 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // the backend also refuses new offers once it's true (see OffersService.create).
   const isSold = isArtworkSold(artwork);
   const isOwnArtwork = isAuthenticated && user?.id === artwork.sellerId;
+  // The buyer's own live offer on this work (only they can see it — it comes
+  // from /offers/mine/buying). A new offer replaces it (backend cancels the old one).
+  const myOffer = useMyOfferForArtwork(artwork.artworkId, isAuthenticated && !isOwnArtwork && !isSold);
+  const hasOpenOffer = myOffer?.status === 'PENDING' && !myOffer.artistDecision;
 
   // Favoriting needs a real (backend) artwork; the owner can't favorite their
   // own work and SUPERADMIN has no favorites feature (mirrors the backend's
@@ -139,13 +147,18 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
       setShowMinAmountWarning(true);
       return;
     }
-    setOfferError(null);
+    if (isOfferAmountTooLarge(Number(amount))) {
+      toast.error(t('artworkOfferTooLarge'));
+      return;
+    }
     createOffer.mutate(
-      { artworkId: artwork.artworkId, amount: Math.round(Number(amount) * 100) },
+      { artworkId: artwork.artworkId, amount: toMinorUnits(Number(amount)) },
       {
-        onSuccess: () => setOfferSent(true),
-        onError: (err) =>
-          setOfferError(err instanceof ApiError ? err.message : t('artworkOfferError')),
+        onSuccess: () => {
+          setOfferSentKey(hasOpenOffer ? 'artworkOfferUpdated' : 'artworkOfferSuccess');
+          setShowOfferForm(false);
+          setAmount('');
+        },
       },
     );
   }
@@ -177,12 +190,15 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
               <button
                 type="button"
                 onClick={handleFavoriteClick}
+                disabled={isSold}
                 aria-pressed={isFavorite}
                 aria-label={t(isFavorite ? 'favoriteRemove' : 'favoriteAdd')}
-                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                  isFavorite
-                    ? 'border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
-                    : 'border-brand-300 bg-brand-50 text-brand-600 hover:bg-brand-100 hover:text-red-600'
+                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                  isSold
+                    ? 'cursor-not-allowed border-brand-200 bg-brand-50 text-brand-300 opacity-60'
+                    : isFavorite
+                      ? 'cursor-pointer border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
+                      : 'cursor-pointer border-brand-300 bg-brand-50 text-brand-600 hover:bg-brand-100 hover:text-red-600'
                 }`}
               >
                 <HeartIcon filled={isFavorite} className="h-5 w-5" />
@@ -336,35 +352,53 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
 
           {isPurchasable && !isSold && !isOwnArtwork && isAuthenticated && (
             <div className="border-t border-brand-200 pt-4">
-              {offerSent ? (
-                <p className="text-base font-medium text-brand-800">{t('artworkOfferSuccess')}</p>
-              ) : !showOfferForm ? (
+              {offerSentKey && <p className="mb-3 text-base font-medium text-brand-800">{t(offerSentKey)}</p>}
+              {myOffer && (
+                <div className="mb-3 rounded-md border border-brand-200 bg-brand-100 px-3 py-2 text-base text-brand-800">
+                  <p className="font-medium">{t('artworkMyOfferTitle')}</p>
+                  <p>
+                    {new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency: myOffer.currency }).format(
+                      myOffer.amount / 100,
+                    )}{' '}
+                    · {formatDate(myOffer.createdAt, i18n.language)}
+                  </p>
+                  <p className="text-brand-600">
+                    {myOffer.artistDecision === 'REJECTED' ? t('artworkMyOfferRejected') : t('artworkMyOfferPending')}
+                  </p>
+                </div>
+              )}
+              {!showOfferForm ? (
                 <button
                   type="button"
                   onClick={() => setShowOfferForm(true)}
                   className="rounded-md bg-brand-700 px-3 py-2 text-base font-medium text-white hover:bg-brand-800"
                 >
-                  {t('artworkOfferSubmit')}
+                  {t(hasOpenOffer ? 'artworkMyOfferUpdate' : 'artworkOfferSubmit')}
                 </button>
               ) : (
                 <form onSubmit={handleSubmitOffer} className="flex flex-col gap-2">
+                  {hasOpenOffer && <p className="text-base text-brand-600">{t('artworkOfferReplaceNotice')}</p>}
                   <label className="text-base text-brand-700" htmlFor="artwork-offer-amount">
                     {t('artworkOfferAmountLabel')}
                   </label>
-                  <input
-                    id="artwork-offer-amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    required
-                    autoFocus
-                    value={amount}
-                    onChange={(e) => {
-                      setAmount(e.target.value);
-                      setShowMinAmountWarning(false);
-                    }}
-                    className="rounded-md border border-brand-300 bg-white px-3 py-2 text-base text-brand-900 outline-none focus:border-brand-500"
-                  />
+                  <div className="flex items-center rounded-md border border-brand-300 bg-white focus-within:border-brand-500">
+                    {artwork.currency && (
+                      <span aria-hidden="true" className="select-none pl-3 text-base text-brand-600">
+                        {currencySymbol(artwork.currency, currentIntlLocale())}
+                      </span>
+                    )}
+                    <GroupedAmountInput
+                      id="artwork-offer-amount"
+                      required
+                      autoFocus
+                      value={amount}
+                      onValueChange={(raw) => {
+                        setAmount(raw);
+                        setShowMinAmountWarning(false);
+                      }}
+                      className="min-w-0 flex-1 rounded-md bg-transparent px-3 py-2 text-base text-brand-900 outline-none"
+                    />
+                  </div>
                   {showMinAmountWarning && belowMinimum && minAmountLabel && (
                     <p className="text-base font-medium text-red-600">
                       {t('artworkOfferMinAmount', { amount: minAmountLabel })}
@@ -377,7 +411,6 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                   >
                     {createOffer.isPending ? t('artworkOfferSending') : t('artworkOfferSubmit')}
                   </button>
-                  {offerError && <p className="text-base text-red-600">{offerError}</p>}
                 </form>
               )}
             </div>

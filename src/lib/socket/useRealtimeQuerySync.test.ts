@@ -12,6 +12,11 @@ describe('resolveInvalidationKeys', () => {
     expect(keys).toContainEqual([Paths.Notifications]);
   });
 
+  it('refreshes the seller offer list on OFFER_UPDATED', () => {
+    const keys = resolveInvalidationKeys(notificationEntry, { type: 'OFFER_UPDATED' });
+    expect(keys).toContainEqual([Paths.OffersMineSelling]);
+  });
+
   it('refreshes buyer + seller offer lists on OFFER_DECISION', () => {
     const keys = resolveInvalidationKeys(notificationEntry, { type: 'OFFER_DECISION' });
     expect(keys).toContainEqual([Paths.OffersMineBuying]);

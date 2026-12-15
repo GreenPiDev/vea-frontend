@@ -1,4 +1,4 @@
-import { API_URL, rewriteBackendUrls } from './apiBase';
+import { API_URL, restoreBackendUrls, rewriteBackendUrls } from './apiBase';
 import { getAccessToken } from './authToken';
 
 export class ApiError extends Error {
@@ -35,7 +35,7 @@ async function request<T>(method: string, { path, payload }: RequestOptions): Pr
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: payload !== undefined ? JSON.stringify(payload) : undefined,
+    body: payload !== undefined ? JSON.stringify(import.meta.env.DEV ? restoreBackendUrls(payload) : payload) : undefined,
   });
   return readBody<T>(res);
 }

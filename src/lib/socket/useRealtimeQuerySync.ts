@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { connectSocket } from './socketClient';
+import { connectSocket, reconnectSocket } from './socketClient';
 import { SOCKET_EVENTS } from './socketEvents';
 import { Paths } from '../api/paths';
 
@@ -46,6 +46,8 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
       // ([OffersMineSelling, 'organization']), whose admins get the same
       // notification.
       OFFER_CREATED: [[Paths.OffersMineSelling]],
+      // Buyer replaced their own undecided offer -> same lists as a new one.
+      OFFER_UPDATED: [[Paths.OffersMineSelling]],
       // Artist decision -> buyer's own offer list + org-wide admin list.
       OFFER_DECISION: [[Paths.OffersMineBuying], [Paths.OffersMineSelling]],
       // Removal requests keep the curator's "Sergiden Kaldırma Talepleri"
@@ -87,6 +89,9 @@ export function useRealtimeQuerySync(enabled: boolean): void {
   useEffect(() => {
     if (!enabled || REALTIME_INVALIDATION_MAP.length === 0) return;
 
+    // The socket may have been opened anonymously before login — re-handshake
+    // so it joins this user's `user:<id>` notification room.
+    reconnectSocket();
     const socket = connectSocket();
     const registered = REALTIME_INVALIDATION_MAP.map((entry) => {
       const handler = (payload: unknown) => {
@@ -100,6 +105,8 @@ export function useRealtimeQuerySync(enabled: boolean): void {
 
     return () => {
       registered.forEach(({ event, handler }) => socket.off(event, handler));
+      // Logout / user change: drop the old user's room membership.
+      reconnectSocket();
     };
   }, [queryClient, enabled]);
 }

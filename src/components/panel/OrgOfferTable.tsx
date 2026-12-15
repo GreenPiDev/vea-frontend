@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useOrganizationOffers, type ApiOffer } from '../../lib/api/domains/offers';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import ArtistDecisionBadge from './ArtistDecisionBadge';
-import { OFFER_STATUS_KEYS, formatAmount } from './offerDisplay';
+import { formatAmount, offerStatusKey } from './offerDisplay';
 
 // Admin's org-wide, read-only view — every offer on any artwork by any
 // artist in this admin's organization, buyer identity included (unlike
@@ -26,10 +26,22 @@ export default function OrgOfferTable() {
       render: (offer) => {
         const exhibitionTitle = offer.artwork?.exhibitionLinks?.[0]?.exhibition.title;
         return (
-          <>
-            <p className="font-medium text-brand-900">{offer.artwork?.title ?? offer.artworkId}</p>
-            {exhibitionTitle && <p className="text-xs text-brand-500">{exhibitionTitle}</p>}
-          </>
+          <div className="flex items-center gap-3">
+            {offer.artwork?.imageUrl ? (
+              <img
+                src={offer.artwork.imageUrl}
+                alt=""
+                loading="lazy"
+                className="h-12 w-12 shrink-0 rounded object-cover"
+              />
+            ) : (
+              <div className="h-12 w-12 shrink-0 rounded bg-brand-100" />
+            )}
+            <div>
+              <p className="font-medium text-brand-900">{offer.artwork?.title ?? offer.artworkId}</p>
+              {exhibitionTitle && <p className="text-xs text-brand-500">{exhibitionTitle}</p>}
+            </div>
+          </div>
         );
       },
     },
@@ -46,7 +58,7 @@ export default function OrgOfferTable() {
     {
       key: 'status',
       header: t('orgOfferStatus'),
-      render: (offer) => <span className="text-brand-700">{t(OFFER_STATUS_KEYS[offer.status])}</span>,
+      render: (offer) => <span className="text-brand-700">{t(offerStatusKey(offer))}</span>,
     },
     {
       key: 'artistDecision',

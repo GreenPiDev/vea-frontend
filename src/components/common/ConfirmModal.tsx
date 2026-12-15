@@ -8,6 +8,8 @@ interface ConfirmModalResponseField {
 
 interface ConfirmModalProps {
   message: ReactNode;
+  /** Optional extra content (e.g. a details list) rendered under the message. */
+  children?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
   /** Confirm button color — 'danger' for destructive/rejecting actions. Default 'primary'. */
@@ -33,6 +35,7 @@ interface ConfirmModalProps {
 // as GenericTable's rollout).
 export default function ConfirmModal({
   message,
+  children,
   confirmLabel,
   cancelLabel,
   tone = 'primary',
@@ -50,6 +53,7 @@ export default function ConfirmModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onCancel}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-lg bg-white p-5 shadow-lg">
         <p className="text-sm text-brand-900">{message}</p>
+        {children}
 
         {responseField && (
           <>

@@ -1,25 +1,12 @@
-import { currentIntlLocale } from '../../lib/i18n';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMyOffersAsBuyer, type ApiOffer, type OfferStatus } from '../../lib/api/domains/offers';
+import { useMyOffersAsBuyer, type ApiOffer } from '../../lib/api/domains/offers';
 import PanelLayout from '../layout/PanelLayout';
 import { ArtworkIcon, HeartIcon } from '../layout/icons';
 import FavoriteArtworkList from './FavoriteArtworkList';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 
-const STATUS_KEYS: Record<OfferStatus, string> = {
-  PENDING: 'offerStatusPending',
-  ACCEPTED: 'offerStatusAccepted',
-  PAYMENT_HELD: 'offerStatusPaymentHeld',
-  DELIVERED: 'offerStatusDelivered',
-  RELEASED: 'offerStatusReleased',
-  REJECTED: 'offerStatusRejected',
-  CANCELLED: 'offerStatusCancelled',
-};
-
-function formatAmount(amount: number, currency: string): string {
-  return new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency }).format(amount / 100);
-}
+import { offerStatusKey, formatAmount } from './offerDisplay';
 
 interface BuyerPanelProps {
   onBack: () => void;
@@ -53,7 +40,16 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
     {
       key: 'artwork',
       header: t('buyerOfferArtwork'),
-      render: (offer) => <span className="font-medium text-brand-900">{offer.artwork?.title ?? offer.artworkId}</span>,
+      render: (offer) => (
+        <div className="flex items-center gap-3">
+          {offer.artwork?.imageUrl ? (
+            <img src={offer.artwork.imageUrl} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded object-cover" />
+          ) : (
+            <div className="h-12 w-12 shrink-0 rounded bg-brand-100" />
+          )}
+          <span className="font-medium text-brand-900">{offer.artwork?.title ?? offer.artworkId}</span>
+        </div>
+      ),
     },
     {
       key: 'amount',
@@ -63,7 +59,7 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
     {
       key: 'status',
       header: t('buyerOfferStatus'),
-      render: (offer) => <span className="text-brand-700">{t(STATUS_KEYS[offer.status])}</span>,
+      render: (offer) => <span className="text-brand-700">{t(offerStatusKey(offer))}</span>,
     },
     {
       key: 'decision',

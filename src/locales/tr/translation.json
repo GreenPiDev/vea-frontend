@@ -302,7 +302,6 @@
   "artworkOfferSubmit": "Teklif Gönder",
   "artworkOfferSending": "Gönderiliyor…",
   "artworkOfferSuccess": "Teklifin gönderildi!",
-  "artworkOfferError": "Teklif gönderilemedi",
 
   "orgPanelTitle": "Sistem Yönetimi",
   "orgListTitle": "Kurumlar",
@@ -431,6 +430,9 @@
   "artistOfferReject": "Reddet",
   "artistOfferApproved": "Onayladınız",
   "artistOfferRejected": "Reddettiniz",
+  "artistOfferListPrice": "Liste fiyatı",
+  "artistOfferDiscount": "İskonto",
+  "artistOfferBuyer": "Alıcı",
   "artistOfferConfirmPrompt": "Emin misiniz? Bu karar geri alınamaz.",
   "artistOfferConfirmYes": "Evet",
   "artistOfferConfirmCancel": "Vazgeç",
@@ -743,5 +745,15 @@
   "viewOrientationSwitchToLandscape": "Yatay",
   "copyEmail": "E-postayı kopyala",
   "emailCopied": "E-posta panoya kopyalandı",
-  "copyFailed": "Kopyalanamadı"
+  "copyFailed": "Kopyalanamadı",
+  "offerStatusSuperseded": "Alıcı güncelledi",
+  "notifOfferUpdated": "\"{{artworkTitle}}\" için teklif güncellendi: {{previousAmount}} → {{amount}}",
+  "artworkMyOfferTitle": "Teklifiniz",
+  "artworkMyOfferAmount": "{{amount}} · {{date}}",
+  "artworkMyOfferPending": "Satıcı henüz karar vermedi",
+  "artworkMyOfferRejected": "Satıcı bu teklifi reddetti",
+  "artworkMyOfferUpdate": "Teklifi Güncelle",
+  "artworkOfferReplaceNotice": "Yeni teklifiniz göndermeden önceki teklifinizin yerine geçer; önceki teklif iptal edilir ve satıcıya bildirim gider.",
+  "artworkOfferUpdated": "Teklifin güncellendi, önceki teklifin iptal edildi!",
+  "artworkOfferTooLarge": "Girdiğin teklif tutarı çok yüksek. Lütfen geçerli bir tutar gir."
 }

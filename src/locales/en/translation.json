@@ -302,7 +302,6 @@
   "artworkOfferSubmit": "Send Offer",
   "artworkOfferSending": "Sending…",
   "artworkOfferSuccess": "Your offer has been sent!",
-  "artworkOfferError": "Could not send the offer",
 
   "orgPanelTitle": "System Administration",
   "orgListTitle": "Organizations",
@@ -431,6 +430,9 @@
   "artistOfferReject": "Reject",
   "artistOfferApproved": "Approved",
   "artistOfferRejected": "Rejected",
+  "artistOfferListPrice": "List price",
+  "artistOfferDiscount": "Discount",
+  "artistOfferBuyer": "Buyer",
   "artistOfferConfirmPrompt": "Are you sure? This decision cannot be undone.",
   "artistOfferConfirmYes": "Yes",
   "artistOfferConfirmCancel": "Cancel",
@@ -744,5 +746,15 @@
   "viewOrientationSwitchToLandscape": "Landscape",
   "copyEmail": "Copy email",
   "emailCopied": "Email copied to clipboard",
-  "copyFailed": "Could not copy"
+  "copyFailed": "Could not copy",
+  "offerStatusSuperseded": "Updated by buyer",
+  "notifOfferUpdated": "Offer for \"{{artworkTitle}}\" updated: {{previousAmount}} → {{amount}}",
+  "artworkMyOfferTitle": "Your offer",
+  "artworkMyOfferAmount": "{{amount}} · {{date}}",
+  "artworkMyOfferPending": "The seller hasn't decided yet",
+  "artworkMyOfferRejected": "The seller declined this offer",
+  "artworkMyOfferUpdate": "Update Offer",
+  "artworkOfferReplaceNotice": "A new offer replaces your previous one: the previous offer is cancelled and the seller is notified.",
+  "artworkOfferUpdated": "Your offer was updated and the previous one was cancelled!",
+  "artworkOfferTooLarge": "The offer amount you entered is too high. Please enter a valid amount."
 }

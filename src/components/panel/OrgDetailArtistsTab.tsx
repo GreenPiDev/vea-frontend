@@ -11,7 +11,7 @@ import { usePagedListState } from '../../lib/usePagedListState';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import PagedList, { type PagedListFilter } from '../common/PagedList';
 import ArtistDecisionBadge from './ArtistDecisionBadge';
-import { OFFER_STATUS_KEYS, formatAmount } from './offerDisplay';
+import { formatAmount, offerStatusKey } from './offerDisplay';
 import { ARTWORK_STATUS_KEYS, artistOfferCount, formatDate, pendingOfferCount } from './orgDetailFormat';
 
 // "Sanatçılar" tab of OrganizationDetailPage — the drill-down for
@@ -47,7 +47,7 @@ export default function OrgDetailArtistsTab({ organizationId }: { organizationId
     {
       key: 'status',
       header: t('orgOfferStatus'),
-      render: (offer) => <span className="text-brand-700">{t(OFFER_STATUS_KEYS[offer.status])}</span>,
+      render: (offer) => <span className="text-brand-700">{t(offerStatusKey(offer))}</span>,
     },
     {
       key: 'decision',

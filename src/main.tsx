@@ -11,7 +11,8 @@ import './index.css'
 import i18n from './lib/i18n'
 import Landing from './pages/Landing.tsx'
 import LoadingScreen from './components/common/LoadingScreen'
-import { AuthProvider } from './lib/auth/AuthContext'
+import { AuthProvider, useAuth } from './lib/auth/AuthContext'
+import { useRealtimeQuerySync } from './lib/socket/useRealtimeQuerySync'
 import { ApiError } from './lib/api/client'
 import type { ToastKey, ToastMeta } from './lib/api/factory'
 import { AlertCircleIcon, CheckIcon, CloseIcon, InfoIcon } from './components/layout/icons'
@@ -122,10 +123,20 @@ const queryClient = new QueryClient({
 // preview in Dashboard), and its dev-only mount → cleanup → mount freed the room's baked light maps
 // (picture-lamp wash, ceiling-fixture light) after their one-shot bake — locally the room rendered darker than
 // production (2026-11-25). Production never ran StrictMode's double effects anyway.
+// Kişisel bildirim/teklif canlı güncellemesi route'lardan bağımsız tek yerde bağlanır: /dashboard/*
+// App'in dışında bir route olduğu için hook App'te kalınca panelde (ör. satıcının teklif tablosu)
+// hiç çalışmıyordu; sayfa geçişlerinde de socket'in gereksiz yeniden bağlanmasını önler.
+function RealtimeSync() {
+  const { isAuthenticated } = useAuth()
+  useRealtimeQuerySync(isAuthenticated)
+  return null
+}
+
 createRoot(document.getElementById('root')!).render(
   <>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <RealtimeSync />
         <BrowserRouter>
           {/* bi-frontend'deki referans toast'la aynı görsel: büyük silik ikon, alt kenarda
               otomatik-kapanma ilerleme çubuğu, sağ üstte kapatma butonu — bkz. renderToast

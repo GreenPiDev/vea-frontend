@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { pickCurrentOffer, type ApiOffer } from './offers';
+import { offerStatusKey } from '../../../components/panel/offerDisplay';
+
+const offer = (over: Partial<ApiOffer>): ApiOffer => ({
+  id: 'o1',
+  artworkId: 'a1',
+  buyerId: 'b1',
+  amount: 1000,
+  currency: 'TRY',
+  status: 'PENDING',
+  artistDecision: null,
+  commissionAmount: null,
+  commissionTaxAmount: null,
+  createdAt: '2026-12-15T10:00:00.000Z',
+  respondedAt: null,
+  ...over,
+});
+
+describe('pickCurrentOffer', () => {
+  it('returns null without offers or artwork id', () => {
+    expect(pickCurrentOffer(undefined, 'a1')).toBeNull();
+    expect(pickCurrentOffer([offer({})], undefined)).toBeNull();
+  });
+
+  it('ignores other artworks and cancelled (superseded) offers', () => {
+    const offers = [
+      offer({ id: 'old', status: 'CANCELLED', supersededAt: '2026-12-15T11:00:00.000Z' }),
+      offer({ id: 'other', artworkId: 'a2' }),
+    ];
+    expect(pickCurrentOffer(offers, 'a1')).toBeNull();
+  });
+
+  it('picks the newest live offer', () => {
+    const offers = [
+      offer({ id: 'old', status: 'CANCELLED', createdAt: '2026-12-15T09:00:00.000Z' }),
+      offer({ id: 'mid', createdAt: '2026-12-15T10:00:00.000Z' }),
+      offer({ id: 'new', createdAt: '2026-12-15T12:00:00.000Z' }),
+    ];
+    expect(pickCurrentOffer(offers, 'a1')?.id).toBe('new');
+  });
+});
+
+describe('offerStatusKey', () => {
+  it('labels a replaced offer as updated by the buyer, a plain cancel as cancelled', () => {
+    expect(offerStatusKey({ status: 'CANCELLED', supersededAt: '2026-12-15T11:00:00.000Z' })).toBe('offerStatusSuperseded');
+    expect(offerStatusKey({ status: 'CANCELLED', supersededAt: null })).toBe('offerStatusCancelled');
+    expect(offerStatusKey({ status: 'PENDING' })).toBe('offerStatusPending');
+  });
+});

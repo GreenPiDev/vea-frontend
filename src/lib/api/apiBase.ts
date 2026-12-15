@@ -18,16 +18,28 @@ export const WS_URL: string | undefined = import.meta.env.DEV ? undefined : BACK
 // stored file links (`/files?key=...`). On a phone `localhost` is the phone
 // itself, so in dev those links are rewritten to go through the proxy too.
 export function rewriteBackendUrls<T>(value: T, backendUrl = BACKEND_URL, prefix = DEV_PROXY_PREFIX): T {
+  return replaceUrlPrefix(value, `${backendUrl}/`, `${prefix}/`);
+}
+
+// Inverse of rewriteBackendUrls, applied to outgoing request bodies in dev.
+// Without it a proxied link read from a response (e.g. an artwork's
+// imageUrl) went back unchanged on the next PATCH as `/api/files?key=...`,
+// which the backend's @IsUrl() rejects ("imageUrl must be a URL address").
+export function restoreBackendUrls<T>(value: T, backendUrl = BACKEND_URL, prefix = DEV_PROXY_PREFIX): T {
+  return replaceUrlPrefix(value, `${prefix}/`, `${backendUrl}/`);
+}
+
+function replaceUrlPrefix<T>(value: T, from: string, to: string): T {
   if (typeof value === 'string') {
-    return (value.startsWith(`${backendUrl}/`) ? prefix + value.slice(backendUrl.length) : value) as T;
+    return (value.startsWith(from) ? to + value.slice(from.length) : value) as T;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => rewriteBackendUrls(item, backendUrl, prefix)) as T;
+    return value.map((item) => replaceUrlPrefix(item, from, to)) as T;
   }
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
-      out[key] = rewriteBackendUrls(item, backendUrl, prefix);
+      out[key] = replaceUrlPrefix(item, from, to);
     }
     return out as T;
   }

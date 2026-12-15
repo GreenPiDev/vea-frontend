@@ -11,7 +11,7 @@ import type { GenericTableColumn } from '../common/GenericTable';
 import PagedList, { type PagedListFilter } from '../common/PagedList';
 import ArtistDecisionBadge from './ArtistDecisionBadge';
 import OfferDetailsPanel from './OfferDetailsPanel';
-import { OFFER_STATUS_KEYS, formatAmount } from './offerDisplay';
+import { OFFER_STATUS_KEYS, formatAmount, offerStatusKey } from './offerDisplay';
 
 // "Teklifler" tab of OrganizationDetailPage — every offer on any artwork of
 // the organization's artists, newest first, searchable (artwork, artist,
@@ -81,7 +81,7 @@ export default function OrgDetailOffersTab({ organizationId }: { organizationId:
     {
       key: 'status',
       header: t('orgOfferStatus'),
-      render: (offer) => <span className="text-brand-700">{t(OFFER_STATUS_KEYS[offer.status])}</span>,
+      render: (offer) => <span className="text-brand-700">{t(offerStatusKey(offer))}</span>,
     },
     {
       key: 'decision',

@@ -16,6 +16,11 @@ export const OFFER_STATUS_KEYS: Record<OfferStatus, string> = {
   CANCELLED: 'offerStatusCancelled',
 };
 
+/** Label key for an offer's status — a CANCELLED offer the buyer replaced reads "updated by buyer", not a plain cancel. */
+export function offerStatusKey(offer: { status: OfferStatus; supersededAt?: string | null }): string {
+  return offer.status === 'CANCELLED' && offer.supersededAt ? 'offerStatusSuperseded' : OFFER_STATUS_KEYS[offer.status];
+}
+
 /** Amounts are minor units (kuruş/cent) from the API. */
 export function formatAmount(amount: number, currency: string): string {
   return new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency }).format(amount / 100);

@@ -25,6 +25,18 @@ function renderMessage(n: ApiNotification, t: (key: string, opts?: Record<string
       }).format(Number(payload.amount ?? 0) / 100);
       return t('notifOfferCreated', { artworkTitle: payload.artworkTitle, amount });
     }
+    case 'OFFER_UPDATED': {
+      const format = (minor: unknown) =>
+        new Intl.NumberFormat(currentIntlLocale(), {
+          style: 'currency',
+          currency: String(payload.currency ?? 'TRY'),
+        }).format(Number(minor ?? 0) / 100);
+      return t('notifOfferUpdated', {
+        artworkTitle: payload.artworkTitle,
+        amount: format(payload.amount),
+        previousAmount: format(payload.previousAmount),
+      });
+    }
     case 'OFFER_DECISION': {
       const key = payload.decision === 'APPROVED' ? 'notifOfferDecisionApproved' : 'notifOfferDecisionRejected';
       return t(key, { artworkTitle: payload.artworkTitle });

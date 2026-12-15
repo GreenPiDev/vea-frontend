@@ -23,10 +23,8 @@ import { ActionBarButton, ActionBarDivider } from "./components/scene/Exhibition
 import { ChevronLeftIcon, ChevronRightIcon, FirstArtworkIcon, PeopleIcon } from "./components/layout/icons";
 import { stepArtworkIndex } from "./lib/artworkStepper";
 import Header from "./components/layout/Header";
-import { useAuth } from "./lib/auth/AuthContext";
 import { usePublicExhibitions, useExhibition } from "./lib/api/domains/exhibitions";
 import { useFurnitureAssetsByOrganization } from "./lib/api/domains/furnitureAssets";
-import { useRealtimeQuerySync } from "./lib/socket/useRealtimeQuerySync";
 import { useExhibitionVisitorCount } from "./lib/socket/useExhibitionVisitorCount";
 import { useMinimumLoadingTime, GALLERY_SCENE_MIN_LOADING_MS } from "./lib/useMinimumLoadingTime";
 import { usePreloadImages } from "./lib/usePreloadImages";
@@ -83,9 +81,7 @@ export default function App() {
   const portraitLayout = usePortraitLayout();
   // Phones/tablets have no Enter key: sitting down/standing up gets an on-screen button instead.
   const [touchDevice] = useState(isTouchPrimaryDevice);
-  const { isAuthenticated } = useAuth();
   const { data: backendExhibitions } = usePublicExhibitions();
-  useRealtimeQuerySync(isAuthenticated);
 
   // Every exhibition comes from the backend (the static demo rooms were removed before launch, 2026-11-25).
   const backendId = selectedId ?? "";

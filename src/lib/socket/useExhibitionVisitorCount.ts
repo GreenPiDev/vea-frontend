@@ -29,9 +29,15 @@ function useExhibitionCountSocket(
 
     socket.on(SOCKET_EVENTS.ExhibitionVisitorCount, handleCount);
     socket.on(SOCKET_EVENTS.ExhibitionError, handleError);
-    socket.emit(joinEvent, { exhibitionId });
+    // Rooms are per connection: after a reconnect (login/logout re-handshake,
+    // network drop) the join must be repeated. Emitting only when already
+    // connected avoids a double join with the first `connect`.
+    const handleConnect = () => socket.emit(joinEvent, { exhibitionId });
+    if (socket.connected) handleConnect();
+    socket.on('connect', handleConnect);
 
     return () => {
+      socket.off('connect', handleConnect);
       socket.emit(leaveEvent, { exhibitionId });
       socket.off(SOCKET_EVENTS.ExhibitionVisitorCount, handleCount);
       socket.off(SOCKET_EVENTS.ExhibitionError, handleError);

@@ -4,6 +4,7 @@
 // management UI isn't built yet. `artistDecision` below is a separate,
 // informal field (see setArtistDecision's comment) that never touches that
 // state machine.
+import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Paths } from '../paths';
 import { patch, post } from '../client';
@@ -34,9 +35,11 @@ export interface ApiOffer {
   commissionTaxAmount: number | null;
   createdAt: string;
   respondedAt: string | null;
+  /** Set when the same buyer replaced this offer with a newer one while it was undecided (status is CANCELLED then). */
+  supersededAt?: string | null;
   /** Present on GET /offers/mine/buying, /offers/mine/selling, and /offers/organization — the backend embeds it so a list can show a title/price without a second round-trip per offer. */
   artwork?: ApiArtwork;
-  /** Only present on GET /offers/organization (admin, org-wide) — never on the seller's own /offers/mine/selling, which deliberately omits buyer identity from the artist. */
+  /** Present on GET /offers/organization (admin, org-wide) and on /offers/mine/selling (name/email only — shown in the artist's approve/reject confirmation modal). */
   buyer?: { id: string; email: string; name: string | null };
 }
 
@@ -50,15 +53,39 @@ interface CreateOfferPayload {
 // `${Paths.Artworks}/${id}/status` in domains/artworks.ts) — built here
 // directly instead of adding a one-off entry to paths.ts.
 export function useCreateOffer() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ artworkId, amount }: CreateOfferPayload) =>
       post<ApiOffer>({ path: `/artworks/${artworkId}/offers`, payload: { amount } }),
+    // The buyer's own offer list feeds the "your offer" block in the artwork card.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [Paths.OffersMineBuying] });
+    },
     meta: { successKey: 'toastOfferCreateSuccess', errorKey: 'toastOfferCreateError' },
   });
 }
 
-export function useMyOffersAsBuyer() {
-  return useApiGetList<ApiOffer>(Paths.OffersMineBuying);
+export function useMyOffersAsBuyer(options?: { enabled?: boolean }) {
+  return useApiGetList<ApiOffer>(Paths.OffersMineBuying, [Paths.OffersMineBuying], options);
+}
+
+/**
+ * The buyer's live offer on one artwork: the newest one that wasn't cancelled
+ * (a cancelled/superseded one is history). Null if they have none.
+ */
+export function pickCurrentOffer(offers: ApiOffer[] | undefined, artworkId: string | undefined): ApiOffer | null {
+  if (!offers || !artworkId) return null;
+  let current: ApiOffer | null = null;
+  for (const offer of offers) {
+    if (offer.artworkId !== artworkId || offer.status === 'CANCELLED') continue;
+    if (!current || offer.createdAt > current.createdAt) current = offer;
+  }
+  return current;
+}
+
+export function useMyOfferForArtwork(artworkId: string | undefined, enabled: boolean) {
+  const { data } = useMyOffersAsBuyer({ enabled: enabled && !!artworkId });
+  return useMemo(() => pickCurrentOffer(data, artworkId), [data, artworkId]);
 }
 
 export function useMyOffersAsSeller() {
