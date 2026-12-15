@@ -1,12 +1,9 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMyOffersAsBuyer, type ApiOffer } from '../../lib/api/domains/offers';
 import PanelLayout from '../layout/PanelLayout';
 import { ArtworkIcon, HeartIcon } from '../layout/icons';
 import FavoriteArtworkList from './FavoriteArtworkList';
-import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
-
-import { offerStatusKey, formatAmount } from './offerDisplay';
+import BuyerOfferTable from './BuyerOfferTable';
 
 interface BuyerPanelProps {
   onBack: () => void;
@@ -25,7 +22,6 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { section } = useParams<{ section: string }>();
-  const { data: offers, isLoading } = useMyOffersAsBuyer();
 
   const navItems = [
     { id: 'offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> },
@@ -35,51 +31,6 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   if (section !== 'offers' && section !== 'favorites') {
     return <Navigate to="/dashboard/buyer/offers" replace />;
   }
-
-  const columns: GenericTableColumn<ApiOffer>[] = [
-    {
-      key: 'artwork',
-      header: t('buyerOfferArtwork'),
-      render: (offer) => (
-        <div className="flex items-center gap-3">
-          {offer.artwork?.imageUrl ? (
-            <img src={offer.artwork.imageUrl} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded object-cover" />
-          ) : (
-            <div className="h-12 w-12 shrink-0 rounded bg-brand-100" />
-          )}
-          <span className="font-medium text-brand-900">{offer.artwork?.title ?? offer.artworkId}</span>
-        </div>
-      ),
-    },
-    {
-      key: 'amount',
-      header: t('buyerOfferAmount'),
-      render: (offer) => <span className="text-brand-900">{formatAmount(offer.amount, offer.currency)}</span>,
-    },
-    {
-      key: 'status',
-      header: t('buyerOfferStatus'),
-      render: (offer) => <span className="text-brand-700">{t(offerStatusKey(offer))}</span>,
-    },
-    {
-      key: 'decision',
-      header: t('buyerOfferDecisionCol'),
-      render: (offer) => {
-        if (offer.artistDecision === 'APPROVED') {
-          return <span className="text-xs font-medium text-green-700">{t('buyerOfferDecisionApproved')}</span>;
-        }
-        if (offer.artistDecision === 'REJECTED') {
-          return (
-            <>
-              <p className="text-xs font-medium text-red-700">{t('buyerOfferDecisionRejected')}</p>
-              <p className="text-xs text-brand-500">{t('buyerOfferRejectedHint')}</p>
-            </>
-          );
-        }
-        return <span className="text-xs text-brand-500">{t('buyerOfferDecisionPending')}</span>;
-      },
-    },
-  ];
 
   return (
     <PanelLayout
@@ -101,13 +52,7 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-white">{t('buyerPanelTitle')}</h2>
 
-        <GenericTable
-          columns={columns}
-          data={offers}
-          getRowKey={(offer) => offer.id}
-          isLoading={isLoading}
-          emptyMessage={t('buyerOffersEmpty')}
-        />
+        <BuyerOfferTable />
       </div>
       )}
     </PanelLayout>

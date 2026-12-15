@@ -42,9 +42,9 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
     ],
     invalidateKeysByType: {
       // New offer -> artist's /dashboard/artist/offers table. The
-      // [OffersMineSelling] prefix also covers the admin's org-wide list
-      // ([OffersMineSelling, 'organization']), whose admins get the same
-      // notification.
+      // [OffersMineSelling] prefix also covers the admin's paged org-wide
+      // list (useMyOrgOffers: [OffersMineSelling, 'organization', 'paged',
+      // params]), whose admins get the same notification.
       OFFER_CREATED: [[Paths.OffersMineSelling]],
       // Buyer replaced their own undecided offer -> same lists as a new one.
       OFFER_UPDATED: [[Paths.OffersMineSelling]],

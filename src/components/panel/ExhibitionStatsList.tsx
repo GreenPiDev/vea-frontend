@@ -1,12 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMyExhibitions, useExhibitionStats, type ApiExhibition, type ApiExhibitionStats } from '../../lib/api/domains/exhibitions';
-import { useOrganizationOffers } from '../../lib/api/domains/offers';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 
 type ExhibitionArtworkStatRow = ApiExhibitionStats['artworks'][number];
 
-// Total-visitors cell: unlike the per-artwork breakdown (only fetched for
+// Total-visitors / total-offers cell: unlike the per-artwork breakdown (only fetched for
 // whichever single row is expanded), the visitor count sits in the outer
 // table itself, so every row needs its own stats fetch regardless of
 // expansion state — one useExhibitionStats call per row (same "N
@@ -14,9 +13,9 @@ type ExhibitionArtworkStatRow = ApiExhibitionStats['artworks'][number];
 // ExhibitionSelectCard.tsx's watcher count). TanStack Query dedupes this
 // against the expanded row's own fetch of the same exhibition, so expanding
 // a row doesn't trigger a second network call.
-function VisitorCountCell({ exhibitionId }: { exhibitionId: string }) {
+function StatCountCell({ exhibitionId, field }: { exhibitionId: string; field: 'totalVisitors' | 'totalOffers' }) {
   const { data: stats, isLoading } = useExhibitionStats(exhibitionId);
-  return <span className="text-brand-900">{isLoading || !stats ? '…' : stats.totalVisitors}</span>;
+  return <span className="text-brand-900">{isLoading || !stats ? '…' : stats[field]}</span>;
 }
 
 // Curator's org-wide analytics: one row per exhibition (title + total
@@ -36,28 +35,6 @@ export default function ExhibitionStatsList() {
   const { data: exhibitions, isLoading } = useMyExhibitions(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { data: stats, isLoading: statsLoading } = useExhibitionStats(expandedId ?? '');
-  // Offer counts are derived client-side from the same org-wide offer list
-  // OrgOfferTable.tsx already fetches — no dedicated backend aggregate
-  // exists (or is needed) for this.
-  const { data: offers } = useOrganizationOffers();
-
-  const offerCountsByArtwork = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const offer of offers ?? []) {
-      map.set(offer.artworkId, (map.get(offer.artworkId) ?? 0) + 1);
-    }
-    return map;
-  }, [offers]);
-
-  const offerCountsByExhibition = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const offer of offers ?? []) {
-      for (const link of offer.artwork?.exhibitionLinks ?? []) {
-        map.set(link.exhibition.id, (map.get(link.exhibition.id) ?? 0) + 1);
-      }
-    }
-    return map;
-  }, [offers]);
 
   const columns: GenericTableColumn<ApiExhibition>[] = [
     {
@@ -68,14 +45,14 @@ export default function ExhibitionStatsList() {
     {
       key: 'visitors',
       header: t('artistStatsVisitorsCol'),
-      render: (exhibition) => <VisitorCountCell exhibitionId={exhibition.id} />,
+      render: (exhibition) => <StatCountCell exhibitionId={exhibition.id} field="totalVisitors" />,
     },
     {
       key: 'offers',
       header: t('statsOfferCount'),
-      render: (exhibition) => (
-        <span className="text-brand-900">{offerCountsByExhibition.get(exhibition.id) ?? 0}</span>
-      ),
+      // Same stats request as the visitors cell (TanStack Query dedupes it):
+      // offers are counted by the backend, the org's offer list is never fetched.
+      render: (exhibition) => <StatCountCell exhibitionId={exhibition.id} field="totalOffers" />,
     },
   ];
 
@@ -93,9 +70,7 @@ export default function ExhibitionStatsList() {
     {
       key: 'offers',
       header: t('statsOfferCount'),
-      render: (artwork) => (
-        <span className="text-brand-900">{offerCountsByArtwork.get(artwork.artworkId) ?? 0}</span>
-      ),
+      render: (artwork) => <span className="text-brand-900">{artwork.offerCount}</span>,
     },
   ];
 

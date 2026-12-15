@@ -263,7 +263,9 @@ export function useRecordArtworkView() {
 
 export interface ApiExhibitionStats {
   totalVisitors: number;
-  artworks: { artworkId: string; title: string; viewCount: number }[];
+  /** Offers on the exhibition's artworks (buyer-replaced ones left out), counted by the backend. */
+  totalOffers: number;
+  artworks: { artworkId: string; title: string; viewCount: number; offerCount: number }[];
 }
 
 // GET /exhibitions/mine/:id/stats — curator's per-exhibition analytics

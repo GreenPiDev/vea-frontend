@@ -7,6 +7,7 @@ import OrgOfferTable from './OrgOfferTable';
 import ExhibitionStatsList from './ExhibitionStatsList';
 import RemovalRequestTable from './RemovalRequestTable';
 import FavoriteArtworkList from './FavoriteArtworkList';
+import BuyerOfferTable from './BuyerOfferTable';
 import PanelLayout from '../layout/PanelLayout';
 import { useCuratorNavItems } from './curatorNavItems';
 
@@ -14,9 +15,9 @@ interface CuratorPanelProps {
   onBack: () => void;
 }
 
-type Section = 'exhibitions' | 'exhibition-templates' | 'artists' | 'offers' | 'removal-requests' | 'stats' | 'favorites';
+type Section = 'exhibitions' | 'exhibition-templates' | 'artists' | 'offers' | 'my-offers' | 'removal-requests' | 'stats' | 'favorites';
 
-const SECTIONS: Section[] = ['exhibitions', 'exhibition-templates', 'artists', 'offers', 'removal-requests', 'stats', 'favorites'];
+const SECTIONS: Section[] = ['exhibitions', 'exhibition-templates', 'artists', 'offers', 'my-offers', 'removal-requests', 'stats', 'favorites'];
 
 // Admin/curator screen: exhibition creation + artwork placement, split out
 // of ArtistPanel.tsx so artists (who only manage their own artwork/portfolio)
@@ -50,6 +51,7 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'exhibition-templates' ||
         section === 'artists' ||
         section === 'offers' ||
+        section === 'my-offers' ||
         section === 'removal-requests' ||
         section === 'stats' ||
         section === 'favorites'
@@ -110,6 +112,13 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
           <FavoriteArtworkList />
+        </div>
+      )}
+
+      {section === 'my-offers' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myBuyerOffersTitle')}</h2>
+          <BuyerOfferTable />
         </div>
       )}
 

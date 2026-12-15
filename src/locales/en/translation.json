@@ -420,7 +420,8 @@
   "notifOfferDecisionApproved": "The offer for \"{{artworkTitle}}\" was approved",
   "notifOfferDecisionRejected": "The offer for \"{{artworkTitle}}\" was rejected",
 
-  "artistOffersTitle": "My Offers",
+  "artistOffersTitle": "Received Offers",
+  "myBuyerOffersTitle": "Offers I've Made",
   "artistOfferEmpty": "No offers on your artworks yet.",
   "artistOfferArtwork": "Artwork",
   "artistOfferAmount": "Amount",
@@ -437,7 +438,7 @@
   "artistOfferConfirmYes": "Yes",
   "artistOfferConfirmCancel": "Cancel",
 
-  "orgOffersTitle": "Offers",
+  "orgOffersTitle": "All Received Offers",
   "orgOfferEmpty": "No offers in your organization yet.",
   "orgOfferArtist": "Artist",
   "orgOfferArtwork": "Artwork",

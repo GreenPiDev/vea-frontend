@@ -87,9 +87,12 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // the backend also refuses new offers once it's true (see OffersService.create).
   const isSold = isArtworkSold(artwork);
   const isOwnArtwork = isAuthenticated && user?.id === artwork.sellerId;
+  // Every role except SUPERADMIN can buy (mirrors the backend's @Roles on
+  // POST /artworks/:id/offers) — sellers and curators are buyers too.
+  const canBuy = isAuthenticated && user?.role !== 'SUPERADMIN';
   // The buyer's own live offer on this work (only they can see it — it comes
   // from /offers/mine/buying). A new offer replaces it (backend cancels the old one).
-  const myOffer = useMyOfferForArtwork(artwork.artworkId, isAuthenticated && !isOwnArtwork && !isSold);
+  const myOffer = useMyOfferForArtwork(artwork.artworkId, canBuy && !isOwnArtwork && !isSold);
   const hasOpenOffer = myOffer?.status === 'PENDING' && !myOffer.artistDecision;
 
   // Favoriting needs a real (backend) artwork; the owner can't favorite their
@@ -350,7 +353,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             </div>
           )}
 
-          {isPurchasable && !isSold && !isOwnArtwork && isAuthenticated && (
+          {isPurchasable && !isSold && !isOwnArtwork && canBuy && (
             <div className="border-t border-brand-200 pt-4">
               {offerSentKey && <p className="mb-3 text-base font-medium text-brand-800">{t(offerSentKey)}</p>}
               {myOffer && (

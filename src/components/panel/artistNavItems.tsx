@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { PanelNavItem } from '../layout/Sidebar';
-import { ArtworkIcon, ChartIcon, GalleryIcon, HeartIcon, PeopleIcon } from '../layout/icons';
+import { ArtworkIcon, ChartIcon, GalleryIcon, HeartIcon, OfferMadeIcon, PeopleIcon } from '../layout/icons';
 
 // Shared between ArtistPanel and any standalone page under its
 // /dashboard/artist/* namespace (e.g. NewArtworkPage) so the sidebar stays
@@ -11,6 +11,7 @@ export function useArtistNavItems(): PanelNavItem[] {
     { id: 'profile', label: t('artistProfileSectionTitle'), icon: <PeopleIcon /> },
     { id: 'artworks', label: t('artworkListTitle'), icon: <ArtworkIcon /> },
     { id: 'offers', label: t('artistOffersTitle'), icon: <GalleryIcon /> },
+    { id: 'my-offers', label: t('myBuyerOffersTitle'), icon: <OfferMadeIcon /> },
     { id: 'stats', label: t('artistStatsTitle'), icon: <ChartIcon /> },
     { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
   ];

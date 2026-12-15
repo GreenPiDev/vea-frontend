@@ -5,13 +5,13 @@ import {
   type ApiOrgOverviewOfferRow,
   type OrgOfferFilters,
 } from '../../lib/api/domains/organizations';
-import type { OfferStatus } from '../../lib/api/domains/offers';
 import { usePagedListState } from '../../lib/usePagedListState';
 import type { GenericTableColumn } from '../common/GenericTable';
-import PagedList, { type PagedListFilter } from '../common/PagedList';
+import PagedList from '../common/PagedList';
 import ArtistDecisionBadge from './ArtistDecisionBadge';
 import OfferDetailsPanel from './OfferDetailsPanel';
-import { OFFER_STATUS_KEYS, formatAmount, offerStatusKey } from './offerDisplay';
+import { formatAmount, offerStatusKey } from './offerDisplay';
+import { useOrgOfferFilters } from './useOrgOfferFilters';
 
 // "Teklifler" tab of OrganizationDetailPage — every offer on any artwork of
 // the organization's artists, newest first, searchable (artwork, artist,
@@ -28,25 +28,7 @@ export default function OrgDetailOffersTab({ organizationId }: { organizationId:
   const dateTime = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
-  const filters: PagedListFilter<OrgOfferFilters>[] = [
-    {
-      key: 'status',
-      label: t('orgOfferStatus'),
-      options: (Object.keys(OFFER_STATUS_KEYS) as OfferStatus[]).map((status) => ({
-        value: status,
-        label: t(OFFER_STATUS_KEYS[status]),
-      })),
-    },
-    {
-      key: 'decision',
-      label: t('orgOfferArtistDecision'),
-      options: [
-        { value: 'APPROVED', label: t('orgOfferDecisionApproved') },
-        { value: 'REJECTED', label: t('orgOfferDecisionRejected') },
-        { value: 'NONE', label: t('orgDetailOfferDecisionNone') },
-      ],
-    },
-  ];
+  const filters = useOrgOfferFilters();
 
   const columns: GenericTableColumn<ApiOrgOverviewOfferRow>[] = [
     {

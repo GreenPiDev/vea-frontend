@@ -348,3 +348,13 @@ export function VolumeMutedIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+// A price tag — "offers I've made" (buyer side), next to the seller's own offers item.
+export function OfferMadeIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+      <circle cx="7" cy="7" r="1.5" />
+    </svg>
+  );
+}

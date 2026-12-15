@@ -92,12 +92,6 @@ export function useMyOffersAsSeller() {
   return useApiGetList<ApiOffer>(Paths.OffersMineSelling);
 }
 
-// Admin's org-wide view (GET /offers/organization) — every offer on any
-// artwork by any artist in the admin's own organization, buyer included.
-export function useOrganizationOffers() {
-  return useApiGetList<ApiOffer>('/offers/organization', [Paths.OffersMineSelling, 'organization']);
-}
-
 // One-time, irreversible per product decision — see vea-api's
 // OffersService.setArtistDecision. Invalidates both the seller's own list
 // and the org-wide admin list, since the same offer row appears in both.

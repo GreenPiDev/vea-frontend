@@ -8,6 +8,7 @@ import ArtworkList from './ArtworkList';
 import ArtistOfferTable from './ArtistOfferTable';
 import ArtistStatsTable from './ArtistStatsTable';
 import FavoriteArtworkList from './FavoriteArtworkList';
+import BuyerOfferTable from './BuyerOfferTable';
 import PanelLayout from '../layout/PanelLayout';
 import { useArtistNavItems } from './artistNavItems';
 
@@ -15,9 +16,9 @@ interface ArtistPanelProps {
   onBack: () => void;
 }
 
-type Section = 'profile' | 'artworks' | 'offers' | 'stats' | 'favorites';
+type Section = 'profile' | 'artworks' | 'offers' | 'my-offers' | 'stats' | 'favorites';
 
-const SECTIONS: Section[] = ['profile', 'artworks', 'offers', 'stats', 'favorites'];
+const SECTIONS: Section[] = ['profile', 'artworks', 'offers', 'my-offers', 'stats', 'favorites'];
 
 export default function ArtistPanel({ onBack }: ArtistPanelProps) {
   const { t } = useTranslation();
@@ -40,7 +41,7 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
       activeSectionId={section}
       onSelectSection={(id) => navigate(`/dashboard/artist/${id}`)}
       onBack={onBack}
-      fullWidth={section === 'offers' || section === 'artworks' || section === 'stats' || section === 'favorites'}
+      fullWidth={section === 'offers' || section === 'my-offers' || section === 'artworks' || section === 'stats' || section === 'favorites'}
     >
       {isLoading && null}
 
@@ -50,6 +51,15 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
           <FavoriteArtworkList />
+        </div>
+      )}
+
+      {/* Offers this seller made on others' work — like favorites, not tied to
+          an ArtistProfile. */}
+      {section === 'my-offers' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myBuyerOffersTitle')}</h2>
+          <BuyerOfferTable />
         </div>
       )}
 

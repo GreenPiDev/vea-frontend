@@ -221,8 +221,18 @@ export interface ApiOrgOverviewOfferRow {
   commissionTaxAmount: number | null;
   createdAt: string;
   respondedAt: string | null;
+  /** Set when the buyer replaced this offer with a newer one (status CANCELLED). */
+  supersededAt: string | null;
   buyer: { email: string };
-  artwork: { id: string; title: string; artistDisplayName: string; artistProfile: { displayName: string } };
+  artwork: {
+    id: string;
+    title: string;
+    imageUrl: string;
+    artistDisplayName: string;
+    artistProfile: { displayName: string };
+    /** The (non-deleted) exhibition it hangs in, at most one. */
+    exhibitionLinks: { exhibition: { title: string } }[];
+  };
   /** Payment record; null until the buyer pays. */
   transaction: {
     status: TransactionStatus;
@@ -239,6 +249,18 @@ export function useOrganizationOffersOverview(organizationId: string, params: Li
     [Paths.Organizations, organizationId, 'offers'],
     params,
     { enabled: !!organizationId },
+  );
+}
+
+// The curator's own org-wide offer list (GET /organizations/mine/offers) —
+// same rows, search and filters as the SUPERADMIN tab above. Keyed under
+// [OffersMineSelling] on purpose: useRealtimeQuerySync invalidates that
+// prefix on OFFER_CREATED/UPDATED/DECISION, so the list stays live.
+export function useMyOrgOffers(params: ListQueryParams) {
+  return useApiGetPaged<ApiOrgOverviewOfferRow>(
+    `${Paths.Organizations}/mine/offers`,
+    [Paths.OffersMineSelling, 'organization', 'paged'],
+    params,
   );
 }
 
