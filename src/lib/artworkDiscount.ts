@@ -2,7 +2,7 @@
 // vea-api's src/common/discount.ts by hand (separate repos, same caveat as
 // currencies.ts) — the backend DTO rejects anything above it, this copy only
 // lets the form refuse it before the request.
-export const MAX_DISCOUNT_PERCENT = 30;
+export const MAX_DISCOUNT_PERCENT = 20;
 
 /** Form input value → whether it can be saved. Empty means "no floor". */
 export function isValidDiscountInput(raw: string): boolean {
