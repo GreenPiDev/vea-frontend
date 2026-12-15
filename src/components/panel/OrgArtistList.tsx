@@ -7,7 +7,9 @@ import { ApiError } from '../../lib/api/client';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import ConfirmModal from '../common/ConfirmModal';
 import Tooltip from '../layout/Tooltip';
-import { TrashIcon } from '../layout/icons';
+import { CopyIcon, TrashIcon } from '../layout/icons';
+import toast from 'react-hot-toast';
+import { copyToClipboard } from '../../lib/copyToClipboard';
 
 // Same list+add+remove shape as OrgAdminList.tsx, but "mine" — the ADMIN's
 // own organization, no id prop needed (backend derives it from the JWT).
@@ -46,7 +48,27 @@ export default function OrgArtistList() {
     {
       key: 'email',
       header: t('artistColEmail'),
-      render: (artist) => <span className="text-brand-900">{artist.email}</span>,
+      render: (artist) => (
+        <span className="inline-flex items-center gap-1.5 text-brand-900">
+          {artist.email}
+          <Tooltip label={t('copyEmail')} placement="top">
+            <button
+              type="button"
+              onClick={(e) => {
+                // Row click navigates to the detail page; copying must not.
+                e.stopPropagation();
+                void copyToClipboard(artist.email).then((ok) =>
+                  ok ? toast.success(t('emailCopied')) : toast.error(t('copyFailed')),
+                );
+              }}
+              aria-label={t('copyEmail')}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-brand-500 transition-colors hover:bg-brand-100 hover:text-brand-800"
+            >
+              <CopyIcon className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+        </span>
+      ),
     },
     {
       key: 'joined',

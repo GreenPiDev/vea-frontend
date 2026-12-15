@@ -741,5 +741,8 @@
   "viewOrientationLandscape": "Landscape",
   "viewOrientationPortrait": "Portrait",
   "viewOrientationSwitchToPortrait": "Portrait",
-  "viewOrientationSwitchToLandscape": "Landscape"
+  "viewOrientationSwitchToLandscape": "Landscape",
+  "copyEmail": "Copy email",
+  "emailCopied": "Email copied to clipboard",
+  "copyFailed": "Could not copy"
 }

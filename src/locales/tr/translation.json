@@ -740,5 +740,8 @@
   "viewOrientationLandscape": "Yatay",
   "viewOrientationPortrait": "Dikey",
   "viewOrientationSwitchToPortrait": "Dikey",
-  "viewOrientationSwitchToLandscape": "Yatay"
+  "viewOrientationSwitchToLandscape": "Yatay",
+  "copyEmail": "E-postayı kopyala",
+  "emailCopied": "E-posta panoya kopyalandı",
+  "copyFailed": "Kopyalanamadı"
 }
