@@ -746,6 +746,8 @@
   "viewOrientationSwitchToLandscape": "Yatay",
   "copyEmail": "E-postayı kopyala",
   "emailCopied": "E-posta panoya kopyalandı",
+  "copyPrice": "Fiyatı kopyala",
+  "priceCopied": "Fiyat panoya kopyalandı",
   "copyFailed": "Kopyalanamadı",
   "offerStatusSuperseded": "Alıcı güncelledi",
   "notifOfferUpdated": "\"{{artworkTitle}}\" için teklif güncellendi: {{previousAmount}} → {{amount}}",

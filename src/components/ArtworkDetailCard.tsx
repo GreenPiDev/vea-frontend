@@ -8,7 +8,8 @@ import { formatDate } from './panel/orgDetailFormat';
 import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
 import Login from './auth/Login';
-import { HeartIcon, ShareIcon } from './layout/icons';
+import { CopyIcon, HeartIcon, ShareIcon } from './layout/icons';
+import { copyToClipboard } from '../lib/copyToClipboard';
 import { artworkShareUrl } from '../lib/share';
 import { useShareLink } from '../lib/useShareLink';
 import Tooltip from './layout/Tooltip';
@@ -336,7 +337,23 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             {priceLabel && (
               <div>
                 <dt className="text-sm text-brand-500">{t('artworkFormPrice')}</dt>
-                <dd className="font-medium text-brand-900">{priceLabel}</dd>
+                <dd className="inline-flex items-center gap-1.5 font-medium text-brand-900">
+                  {priceLabel}
+                  <Tooltip label={t('copyPrice')} placement="top">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void copyToClipboard(priceLabel).then((ok) =>
+                          ok ? toast.success(t('priceCopied')) : toast.error(t('copyFailed')),
+                        );
+                      }}
+                      aria-label={t('copyPrice')}
+                      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-brand-500 transition-colors hover:bg-brand-100 hover:text-brand-800"
+                    >
+                      <CopyIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                </dd>
               </div>
             )}
           </dl>

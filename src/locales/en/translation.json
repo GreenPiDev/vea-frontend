@@ -747,6 +747,8 @@
   "viewOrientationSwitchToLandscape": "Landscape",
   "copyEmail": "Copy email",
   "emailCopied": "Email copied to clipboard",
+  "copyPrice": "Copy price",
+  "priceCopied": "Price copied to clipboard",
   "copyFailed": "Could not copy",
   "offerStatusSuperseded": "Updated by buyer",
   "notifOfferUpdated": "Offer for \"{{artworkTitle}}\" updated: {{previousAmount}} → {{amount}}",
