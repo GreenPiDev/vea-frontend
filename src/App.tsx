@@ -20,7 +20,7 @@ import LoadingScreen from "./components/common/LoadingScreen";
 import ExhibitionActionBar from "./components/scene/ExhibitionActionBar";
 import MusicControls from "./components/scene/MusicControls";
 import { ActionBarButton, ActionBarDivider } from "./components/scene/ExhibitionActionBar";
-import { ChevronLeftIcon, ChevronRightIcon, FirstArtworkIcon } from "./components/layout/icons";
+import { ChevronLeftIcon, ChevronRightIcon, FirstArtworkIcon, PeopleIcon } from "./components/layout/icons";
 import { stepArtworkIndex } from "./lib/artworkStepper";
 import Header from "./components/layout/Header";
 import { useAuth } from "./lib/auth/AuthContext";
@@ -421,9 +421,18 @@ export default function App() {
       )}
 
       {visitorCount !== null && (
-        <div className="fixed right-3 top-3 z-40 flex items-center gap-1.5 rounded-md bg-black/55 px-3 py-1.5 text-sm font-medium text-white backdrop-blur">
-          <span className="h-2 w-2 rounded-full bg-green-400" />
-          {t("hudVisitorCount", { count: visitorCount })}
+        // Icon + number instead of a sentence: the live dot says "now", the people icon says "visitors".
+        // The full sentence stays as tooltip / screen-reader label.
+        <div
+          role="status"
+          aria-label={t("hudVisitorCount", { count: visitorCount })}
+          title={t("hudVisitorCount", { count: visitorCount })}
+          className="fixed right-3 top-3 z-40 flex items-center gap-1.5 rounded-full bg-black/55 py-1.5 pl-2.5 pr-3 text-sm font-semibold tabular-nums text-white backdrop-blur"
+        >
+          {/* Static on purpose: an endless CSS animation keeps the page compositing while the scene idles. */}
+          <span className="h-2 w-2 rounded-full bg-green-400" aria-hidden="true" />
+          <PeopleIcon className="h-4 w-4" />
+          <span aria-hidden="true">{visitorCount}</span>
         </div>
       )}
 
