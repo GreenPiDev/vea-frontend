@@ -757,5 +757,10 @@
   "artworkMyOfferUpdate": "Update Offer",
   "artworkOfferReplaceNotice": "A new offer replaces your previous one: the previous offer is cancelled and the seller is notified.",
   "artworkOfferUpdated": "Your offer was updated and the previous one was cancelled!",
-  "artworkOfferTooLarge": "The offer amount you entered is too high. Please enter a valid amount."
+  "artworkOfferTooLarge": "The offer amount you entered is too high. Please enter a valid amount.",
+  "shareExhibition": "Share exhibition",
+  "shareExhibitionText": "Visit the virtual exhibition \"{{title}}\"",
+  "shareArtwork": "Share artwork",
+  "shareArtworkText": "{{artist}} — \"{{title}}\"",
+  "shareLinkCopied": "Link copied to clipboard"
 }

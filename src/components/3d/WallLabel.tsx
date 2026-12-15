@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
 import { applyPictureLight } from "./pictureLightMaterial";
 import type { PictureLightPlacement } from "./pictureLight";
 import {
@@ -118,5 +119,8 @@ export default function WallLabel({
   useEffect(() => () => texture.dispose(), [texture]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  // frameloop="demand": a label re-typeset outside a frame (sold live, liveSoldArtworks.ts) needs a redraw.
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [material, invalidate]);
   return <mesh position={position} geometry={geometry} material={material} raycast={() => null} />;
 }

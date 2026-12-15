@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Artwork } from "./components/3d/artworks";
 import { adaptApiExhibition, previewAccentColor } from "./components/3d/backendAdapter";
@@ -26,6 +26,7 @@ import Header from "./components/layout/Header";
 import { usePublicExhibitions, useExhibition } from "./lib/api/domains/exhibitions";
 import { useFurnitureAssetsByOrganization } from "./lib/api/domains/furnitureAssets";
 import { useExhibitionVisitorCount } from "./lib/socket/useExhibitionVisitorCount";
+import { useExhibitionArtworkSoldSync } from "./lib/socket/useExhibitionArtworkSoldSync";
 import { useMinimumLoadingTime, GALLERY_SCENE_MIN_LOADING_MS } from "./lib/useMinimumLoadingTime";
 import { usePreloadImages } from "./lib/usePreloadImages";
 import { enterMobileImmersive } from "./lib/mobileImmersive";
@@ -33,11 +34,13 @@ import { getViewOrientation } from "./lib/viewOrientation";
 import OrientationToggleButton from "./components/scene/OrientationToggleButton";
 import { useForcedLandscape, usePortraitLayout } from "./lib/useForcedLandscape";
 import { isTouchPrimaryDevice } from "./lib/navigationMode";
+import { sharedArtworkIdFromSearch } from "./lib/share";
 import "./App.css";
 
 export default function App() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   // /exhibition/:id (ArtworkList.tsx's "on display" links, opened in a new
   // tab) drops the artist straight into that exhibition's 3D scene. The
   // older `/?exhibition=<id>` query-param form is still read as a fallback
@@ -129,10 +132,30 @@ export default function App() {
     if (exhibition) setEnteringExhibition(false);
   }, [exhibition]);
 
+  // Shared artwork link (`/exhibition/:id?artwork=<artworkId>`, lib/share.ts): once the room is on screen, put
+  // the visitor in front of that work and open its card. Read from the live location (not once on mount) so
+  // following such a link from inside the app works too; the param is dropped after use, so a refresh or a
+  // copied address bar doesn't reopen the card. A work no longer in the room just leaves the visitor at the spawn.
+  const sharedArtworkId = sharedArtworkIdFromSearch(location.search);
+  useEffect(() => {
+    if (!sharedArtworkId || !exhibition || showExhibitionLoadingScreen) return;
+    const artwork = exhibitionArtworks.find((a) => a.artworkId === sharedArtworkId);
+    if (artwork) {
+      currentArtworkIdRef.current = artwork.id;
+      goToStore.request({ artworkId: artwork.id, glide: false });
+      pointerWasLockedRef.current = false;
+      setSelectedArtwork(artwork);
+    }
+    navigate(location.pathname, { replace: true });
+  }, [sharedArtworkId, exhibition, exhibitionArtworks, showExhibitionLoadingScreen, goToStore, navigate, location.pathname]);
+
   // Stays null for the static demo exhibitions (their ids don't exist in
   // the backend, so ExhibitionGateway.handleJoin silently no-ops) — the HUD
   // badge below simply doesn't render in that case, no special-casing needed.
   const visitorCount = useExhibitionVisitorCount(exhibition?.id);
+  // A sale approved while visitors are inside shows up on the spot (red dot, offer form gone) — no reload,
+  // no scene rebuild (lib/liveSoldArtworks.ts).
+  useExhibitionArtworkSoldSync(exhibition?.id);
 
 
   function openArtworkDetail(artwork: Artwork) {

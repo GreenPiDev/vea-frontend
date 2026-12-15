@@ -191,6 +191,18 @@ export function CopyIcon({ className }: IconProps) {
   );
 }
 
+// Three connected nodes — the common "share" glyph (sergi kartı, eser detay kartı).
+export function ShareIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+    </svg>
+  );
+}
+
 export function CheckIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className} aria-hidden="true">

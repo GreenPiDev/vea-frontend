@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { Artwork } from "./3d/artworks";
 import { labelContent } from "./3d/wallLabelLayout";
-import { isArtworkSold } from "../lib/artworkSold";
+import { useIsArtworkSold } from "../lib/liveSoldArtworks";
 
 interface ArtworkLabelModalProps {
   artwork: Artwork;
@@ -18,6 +18,7 @@ interface ArtworkLabelModalProps {
  */
 export default function ArtworkLabelModal({ artwork, onClose, onShowDetails }: ArtworkLabelModalProps) {
   const { t, i18n } = useTranslation();
+  const sold = useIsArtworkSold(artwork);
   const content = labelContent(artwork, i18n.language);
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export default function ArtworkLabelModal({ artwork, onClose, onShowDetails }: A
           </div>
         )}
 
-        {isArtworkSold(artwork) && (
+        {sold && (
           <p className="mt-4 flex items-center gap-2 text-sm font-medium text-label-ink">
             <span aria-hidden="true" className="h-3 w-3 rounded-full bg-red-600" />
             {t("artworkSoldLabel")}

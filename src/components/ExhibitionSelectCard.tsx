@@ -2,6 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { useExhibitionWatcherCount } from '../lib/socket/useExhibitionVisitorCount';
 import { useExhibition } from '../lib/api/domains/exhibitions';
 import type { ExhibitionCard } from './ExhibitionSelect';
+import { ShareIcon } from './layout/icons';
+import { exhibitionShareUrl } from '../lib/share';
+import { useShareLink } from '../lib/useShareLink';
 
 interface ExhibitionSelectCardProps {
   exhibition: ExhibitionCard;
@@ -30,8 +33,11 @@ export default function ExhibitionSelectCard({ exhibition, onSelect }: Exhibitio
   // artworkLinks[0] varsayılanına düşülüyor.
   const coverLink = detail?.artworkLinks?.find((link) => link.artworkId === detail.coverArtworkId);
   const previewImage = (coverLink ?? detail?.artworkLinks?.[0])?.artwork.imageUrl ?? null;
+  const share = useShareLink();
 
+  // The share button is a sibling of the card button, not inside it (a <button> can't contain another).
   return (
+    <div className="exhibition-select-card-wrap" style={{ '--accent': exhibition.accent } as React.CSSProperties}>
     <button
       className="exhibition-select-card"
       style={{ '--accent': exhibition.accent } as React.CSSProperties}
@@ -55,5 +61,21 @@ export default function ExhibitionSelectCard({ exhibition, onSelect }: Exhibitio
         <span className="exhibition-select-card-subtitle">{exhibition.subtitle}</span>
       </span>
     </button>
+    <button
+      type="button"
+      className="exhibition-select-share"
+      aria-label={t('shareExhibition')}
+      title={t('shareExhibition')}
+      onClick={() =>
+        void share({
+          url: exhibitionShareUrl(exhibition.id),
+          title: exhibition.name,
+          text: t('shareExhibitionText', { title: exhibition.name }),
+        })
+      }
+    >
+      <ShareIcon className="h-4 w-4" />
+    </button>
+    </div>
   );
 }

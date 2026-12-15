@@ -8,7 +8,9 @@ import { WEAVE_TILE_METERS, getCanvasWeaveNormalMap } from "./canvasWeave";
 import { frameBorderFraction } from "./artworkDisplayScale";
 import { cropToUvTransform, measureImageCrop } from "./artworkImageCrop";
 import WallLabel from "./WallLabel";
-import { LABEL_WALL_Z, LABEL_WIDTH, type LabelLayout, type LabelPlacement } from "./wallLabelLayout";
+import { LABEL_WALL_Z, LABEL_WIDTH, layoutLabel, measureLabelText, type LabelLayout, type LabelPlacement } from "./wallLabelLayout";
+import i18n from "../../lib/i18n";
+import { useLiveArtworkSold } from "../../lib/liveSoldArtworks";
 import { ARTWORK_WALL_GAP, FRAME_BORDER } from "./artworkShadow";
 import { applyPictureLight } from "./pictureLightMaterial";
 import { lampsReaching, localBoxToWorld } from "./pictureLightBake";
@@ -47,6 +49,15 @@ export default function Artwork({
 }) {
   const texture = useTexture(data.image);
 
+  // Sold while the visitor is in the room (socket → liveSoldArtworks.ts): only this label is re-typeset with
+  // the red dot — the shared, per-exhibition label set (useWallLabels) and the rest of the room stay as they are.
+  const liveSold = useLiveArtworkSold(data.artworkId);
+  const labelLayout = useMemo(() => {
+    if (!label) return null;
+    if (!liveSold || label.layout.sold) return label.layout;
+    return layoutLabel({ ...data, hasApprovedOffer: true }, i18n.language, measureLabelText);
+  }, [label, liveSold, data]);
+
   // The lamps reaching this painting / its label (own first; a neighbour only if its wash spills over).
   const { lights, index } = usePictureLights();
   const own = index.get(data.id) ?? -1;
@@ -57,9 +68,9 @@ export default function Artwork({
     return lampsReaching(box, lights, own).map((i) => lights[i]);
   }, [lights, own, data.position, data.rotationY, data.height, data.aspect]);
   const labelLights = useMemo(() => {
-    if (!label) return [];
+    if (!label || !labelLayout) return [];
     const { x, y } = label.placement;
-    const halfH = label.layout.height / 2;
+    const halfH = labelLayout.height / 2;
     const box = localBoxToWorld(
       data.position,
       data.rotationY,
@@ -67,7 +78,7 @@ export default function Artwork({
       [x + LABEL_WIDTH / 2, y + halfH, LABEL_WALL_Z + 0.01]
     );
     return lampsReaching(box, lights, own).map((i) => lights[i]);
-  }, [label, lights, own, data.position, data.rotationY]);
+  }, [label, labelLayout, lights, own, data.position, data.rotationY]);
 
   useMemo(() => {
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -160,9 +171,9 @@ export default function Artwork({
       />
 
       {/* Wall label — its back flat on the wall face. */}
-      {label ? (
+      {label && labelLayout ? (
         <WallLabel
-          layout={label.layout}
+          layout={labelLayout}
           position={[label.placement.x, label.placement.y, LABEL_WALL_Z]}
           lights={labelLights}
         />

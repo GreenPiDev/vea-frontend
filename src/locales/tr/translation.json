@@ -756,5 +756,10 @@
   "artworkMyOfferUpdate": "Teklifi Güncelle",
   "artworkOfferReplaceNotice": "Yeni teklifiniz göndermeden önceki teklifinizin yerine geçer; önceki teklif iptal edilir ve satıcıya bildirim gider.",
   "artworkOfferUpdated": "Teklifin güncellendi, önceki teklifin iptal edildi!",
-  "artworkOfferTooLarge": "Girdiğin teklif tutarı çok yüksek. Lütfen geçerli bir tutar gir."
+  "artworkOfferTooLarge": "Girdiğin teklif tutarı çok yüksek. Lütfen geçerli bir tutar gir.",
+  "shareExhibition": "Sergiyi paylaş",
+  "shareExhibitionText": "\"{{title}}\" sanal sergisini gez",
+  "shareArtwork": "Eseri paylaş",
+  "shareArtworkText": "{{artist}} — \"{{title}}\"",
+  "shareLinkCopied": "Bağlantı panoya kopyalandı"
 }

@@ -8,9 +8,11 @@ import { formatDate } from './panel/orgDetailFormat';
 import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
 import Login from './auth/Login';
-import { HeartIcon } from './layout/icons';
+import { HeartIcon, ShareIcon } from './layout/icons';
+import { artworkShareUrl } from '../lib/share';
+import { useShareLink } from '../lib/useShareLink';
 import Tooltip from './layout/Tooltip';
-import { isArtworkSold } from '../lib/artworkSold';
+import { useIsArtworkSold } from '../lib/liveSoldArtworks';
 import { useMyFavoriteIds, useSetFavorite } from '../lib/api/domains/favorites';
 import ZoomableImage from './common/ZoomableImage';
 import GroupedAmountInput from './common/GroupedAmountInput';
@@ -69,6 +71,16 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   const [favoriteLoginOpen, setFavoriteLoginOpen] = useState(false);
 
   const isPurchasable = artwork.artworkId != null;
+  const share = useShareLink();
+
+  function handleShareClick() {
+    if (!artwork.artworkId) return;
+    void share({
+      url: artworkShareUrl(exhibitionId, artwork.artworkId),
+      title: artwork.title,
+      text: t('shareArtworkText', { title: artwork.title, artist: artwork.artist }),
+    });
+  }
 
   // One view recorded per card open — no dedup, a re-open counts again
   // (matches the literal ask: "opened" == "viewed"). Static demo paintings
@@ -85,7 +97,8 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // signal (see Offer.artistDecision) — treated the same as the real SOLD
   // status here even though Artwork.status may not have flipped yet, since
   // the backend also refuses new offers once it's true (see OffersService.create).
-  const isSold = isArtworkSold(artwork);
+  // Also flips live while the card is open if the work is sold meanwhile (liveSoldArtworks.ts).
+  const isSold = useIsArtworkSold(artwork);
   const isOwnArtwork = isAuthenticated && user?.id === artwork.sellerId;
   // Every role except SUPERADMIN can buy (mirrors the backend's @Roles on
   // POST /artworks/:id/offers) — sellers and curators are buyers too.
@@ -188,6 +201,18 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         {/* Heart + close share one top-right row and one look (round outlined
             buttons) so they never overlap; each has a hover tooltip. */}
         <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
+          {isPurchasable && (
+            <Tooltip label={t('shareArtwork')}>
+              <button
+                type="button"
+                onClick={handleShareClick}
+                aria-label={t('shareArtwork')}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-300 bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-900"
+              >
+                <ShareIcon className="h-5 w-5" />
+              </button>
+            </Tooltip>
+          )}
           {canFavorite && (
             <Tooltip label={t(isFavorite ? 'favoriteRemove' : 'favoriteAdd')}>
               <button
@@ -244,7 +269,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${
           fullscreen ? 'p-5 @xl:pr-14' : 'rounded-b-2xl p-6 @3xl:rounded-bl-none @3xl:rounded-r-2xl'
         }`}>
-          <div className={fullscreen ? '@xl:pr-12' : 'pr-20'}>
+          <div className={fullscreen ? '@xl:pr-24' : 'pr-32'}>
             <div>
               <h2 className="text-2xl font-semibold leading-tight text-brand-900">{artwork.title}</h2>
               <p className="mt-1 text-base text-brand-600">

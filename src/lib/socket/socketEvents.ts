@@ -12,5 +12,7 @@ export const SOCKET_EVENTS = {
   // Server -> Client
   ExhibitionVisitorCount: 'exhibition:visitorCount',
   ExhibitionError: 'exhibition:error',
+  // { exhibitionId, artworkId } — a work in this show was just sold (see liveSoldArtworks.ts).
+  ExhibitionArtworkSold: 'exhibition:artworkSold',
   NotificationCreated: 'notification:created',
 } as const;
