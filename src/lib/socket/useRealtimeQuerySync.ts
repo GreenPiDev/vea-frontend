@@ -48,6 +48,9 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
       OFFER_CREATED: [[Paths.OffersMineSelling]],
       // Buyer replaced their own undecided offer -> same lists as a new one.
       OFFER_UPDATED: [[Paths.OffersMineSelling]],
+      // Buyer withdrew their offer -> artist + org-wide admin lists show it
+      // cancelled right away.
+      OFFER_CANCELLED: [[Paths.OffersMineSelling]],
       // Artist decision -> buyer's own offer list + org-wide admin list.
       OFFER_DECISION: [[Paths.OffersMineBuying], [Paths.OffersMineSelling]],
       // Removal requests keep the curator's "Sergiden Kaldırma Talepleri"

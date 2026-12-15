@@ -253,7 +253,8 @@ export function useRemoveExhibitionArtwork(exhibitionId: string) {
 export function useRecordArtworkView() {
   return useMutation({
     mutationFn: ({ exhibitionId, artworkId, sessionId }: { exhibitionId: string; artworkId: string; sessionId: string }) =>
-      post<{ count: number }>({
+      // bidderCount: distinct people who made an offer on the work (optional — older API builds omit it).
+      post<{ count: number; bidderCount?: number }>({
         path: `${Paths.Exhibitions}/${exhibitionId}/artworks/${artworkId}/views`,
         payload: { sessionId },
       }),

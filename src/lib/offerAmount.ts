@@ -17,3 +17,14 @@ export function isOfferAmountTooLarge(major: number): boolean {
 
 /** The largest acceptable offer in major units (for the error message). */
 export const MAX_OFFER_AMOUNT_MAJOR = Math.floor(MAX_OFFER_AMOUNT_MINOR) / 100;
+
+/**
+ * Lowest offer the API accepts on an artwork, in minor units — mirrors
+ * vea-api's `minimumOfferAmount` (commission.ts): ⌈price × (100 − pct) / 100⌉,
+ * in integer steps so it can't land a cent off through float error.
+ * Null when the artist set no discount limit.
+ */
+export function minimumOfferAmountMinor(priceAmount: number, maxDiscountPercent: number | null): number | null {
+  if (maxDiscountPercent == null) return null;
+  return Math.ceil((priceAmount * (100 - maxDiscountPercent)) / 100);
+}

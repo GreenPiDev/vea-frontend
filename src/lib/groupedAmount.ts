@@ -30,6 +30,42 @@ export function parseGroupedAmount(text: string): string {
   return seenDecimal ? `${integer}.${fraction}` : integer;
 }
 
+/**
+ * Pasted text → plain amount string. Unlike typing (where the input groups
+ * with spaces, so any "." / "," is the decimal point), pasted text is usually
+ * a formatted amount ("₺105.000,00", "$1,250.50", "1.000.000"), so group
+ * separators have to be told apart from the decimal one:
+ * - both "." and "," present → the last one is the decimal point;
+ * - one kind, several times → all are group separators;
+ * - one kind, once, followed by exactly 3 digits and not the locale's decimal
+ *   separator → a group separator ("105.000" in Turkish = 105000);
+ * - otherwise it's the decimal point.
+ */
+export function parsePastedAmount(text: string, localeDecimalSeparator: string): string {
+  const cleaned = text.replace(/[^\d.,]/g, '');
+  const seps = [...cleaned].filter((ch) => ch === '.' || ch === ',');
+  if (seps.length === 0) return parseGroupedAmount(cleaned);
+
+  const kinds = new Set(seps);
+  let decimalIndex = -1;
+  if (kinds.size === 2) {
+    decimalIndex = Math.max(cleaned.lastIndexOf('.'), cleaned.lastIndexOf(','));
+  } else if (seps.length === 1) {
+    const index = cleaned.search(/[.,]/);
+    const digitsAfter = cleaned.length - index - 1;
+    const isGroup = digitsAfter === 3 && cleaned[index] !== localeDecimalSeparator;
+    if (!isGroup) decimalIndex = index;
+  }
+
+  let normalized = '';
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (ch >= '0' && ch <= '9') normalized += ch;
+    else if (i === decimalIndex) normalized += '.';
+  }
+  return parseGroupedAmount(normalized);
+}
+
 /** Plain amount string → display text with a space every 3 integer digits. */
 export function formatGroupedAmount(raw: string, decimalSeparator: string): string {
   if (raw === '') return '';

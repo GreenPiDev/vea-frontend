@@ -299,6 +299,8 @@
   "artworkDetailLoginPrompt": "Sign in to make an offer.",
   "artworkOfferAmountLabel": "Offer Amount",
   "artworkOfferMinAmount": "Minimum offer amount: {{amount}}",
+  "artworkOfferOpen": "Make an Offer",
+  "artworkOfferStartHint": "You'll choose your offer amount in the next step.",
   "artworkOfferSubmit": "Send Offer",
   "artworkOfferSending": "Sending…",
   "artworkOfferSuccess": "Your offer has been sent!",
@@ -451,6 +453,8 @@
 
   "hudVisitorCount": "{{count}} here now",
   "artworkViewCount": "Viewed {{count}} times",
+  "artworkBidderCount_one": "{{count}} person made an offer",
+  "artworkBidderCount_other": "{{count}} people made an offer",
   "exhibitionLiveCount": "{{count}} here right now",
 
   "curatorStatsTitle": "Statistics",
@@ -752,6 +756,7 @@
   "copyFailed": "Could not copy",
   "offerStatusSuperseded": "Updated by buyer",
   "notifOfferUpdated": "Offer for \"{{artworkTitle}}\" updated: {{previousAmount}} → {{amount}}",
+  "notifOfferCancelled": "The buyer cancelled their {{amount}} offer for \"{{artworkTitle}}\"",
   "artworkMyOfferTitle": "Your offer",
   "artworkMyOfferAmount": "{{amount}} · {{date}}",
   "artworkMyOfferPending": "The seller hasn't decided yet",
@@ -764,5 +769,19 @@
   "shareExhibitionText": "Visit the virtual exhibition \"{{title}}\"",
   "shareArtwork": "Share artwork",
   "shareArtworkText": "{{artist}} — \"{{title}}\"",
-  "shareLinkCopied": "Link copied to clipboard"
+  "shareLinkCopied": "Link copied to clipboard",
+  "buyerOfferActions": "Actions",
+  "buyerOfferUpdate": "Update",
+  "buyerOfferCancel": "Cancel Offer",
+  "buyerOfferCancelConfirm": "Are you sure you want to cancel this offer? This can't be undone.",
+  "buyerOfferUpdateTitle": "Update Offer",
+  "buyerOfferListPrice": "List price",
+  "buyerOfferCurrentAmount": "Your current offer",
+  "buyerOfferNewAmount": "New offer amount",
+  "buyerOfferUpdateHint": "Your new offer replaces the current one and the artist is notified.",
+  "buyerOfferUpdateSubmit": "Update Offer",
+  "toastOfferUpdateSuccess": "Your offer was updated",
+  "toastOfferUpdateError": "The offer couldn't be updated",
+  "toastOfferCancelSuccess": "Your offer was cancelled",
+  "toastOfferCancelError": "The offer couldn't be cancelled"
 }

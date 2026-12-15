@@ -299,6 +299,8 @@
   "artworkDetailLoginPrompt": "Teklif vermek için giriş yapmalısın.",
   "artworkOfferAmountLabel": "Teklif Miktarı",
   "artworkOfferMinAmount": "Minimum teklif tutarı: {{amount}}",
+  "artworkOfferOpen": "Teklif Ver",
+  "artworkOfferStartHint": "Teklif tutarını bir sonraki adımda sen belirlersin.",
   "artworkOfferSubmit": "Teklif Gönder",
   "artworkOfferSending": "Gönderiliyor…",
   "artworkOfferSuccess": "Teklifin gönderildi!",
@@ -451,6 +453,7 @@
 
   "hudVisitorCount": "{{count}} kişi burada",
   "artworkViewCount": "{{count}} kez görüntülendi",
+  "artworkBidderCount": "{{count}} kişi teklif verdi",
   "exhibitionLiveCount": "{{count}} kişi şu anda burada",
 
   "curatorStatsTitle": "İstatistikler",
@@ -751,6 +754,7 @@
   "copyFailed": "Kopyalanamadı",
   "offerStatusSuperseded": "Alıcı güncelledi",
   "notifOfferUpdated": "\"{{artworkTitle}}\" için teklif güncellendi: {{previousAmount}} → {{amount}}",
+  "notifOfferCancelled": "\"{{artworkTitle}}\" için verilen {{amount}} tutarındaki teklif alıcı tarafından iptal edildi",
   "artworkMyOfferTitle": "Teklifiniz",
   "artworkMyOfferAmount": "{{amount}} · {{date}}",
   "artworkMyOfferPending": "Satıcı henüz karar vermedi",
@@ -763,5 +767,19 @@
   "shareExhibitionText": "\"{{title}}\" sanal sergisini gez",
   "shareArtwork": "Eseri paylaş",
   "shareArtworkText": "{{artist}} — \"{{title}}\"",
-  "shareLinkCopied": "Bağlantı panoya kopyalandı"
+  "shareLinkCopied": "Bağlantı panoya kopyalandı",
+  "buyerOfferActions": "İşlemler",
+  "buyerOfferUpdate": "Güncelle",
+  "buyerOfferCancel": "İptal Et",
+  "buyerOfferCancelConfirm": "Bu teklifi iptal etmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+  "buyerOfferUpdateTitle": "Teklifi Güncelle",
+  "buyerOfferListPrice": "Liste fiyatı",
+  "buyerOfferCurrentAmount": "Mevcut teklifiniz",
+  "buyerOfferNewAmount": "Yeni teklif tutarı",
+  "buyerOfferUpdateHint": "Yeni teklifiniz mevcut teklifinizin yerine geçer, sanatçıya bildirim gider.",
+  "buyerOfferUpdateSubmit": "Teklifi Güncelle",
+  "toastOfferUpdateSuccess": "Teklifiniz güncellendi",
+  "toastOfferUpdateError": "Teklif güncellenemedi",
+  "toastOfferCancelSuccess": "Teklifiniz iptal edildi",
+  "toastOfferCancelError": "Teklif iptal edilemedi"
 }

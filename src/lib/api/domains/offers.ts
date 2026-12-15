@@ -65,6 +65,45 @@ export function useCreateOffer() {
   });
 }
 
+// Replacing an open offer is a plain new offer on the same artwork: the
+// backend cancels the buyer's own undecided one (supersededAt) and notifies
+// the seller with OFFER_UPDATED — see OffersService.create. Same request as
+// useCreateOffer, own toast copy.
+export function useUpdateOffer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ artworkId, amount }: CreateOfferPayload) =>
+      post<ApiOffer>({ path: `/artworks/${artworkId}/offers`, payload: { amount } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [Paths.OffersMineBuying] });
+    },
+    meta: { successKey: 'toastOfferUpdateSuccess', errorKey: 'toastOfferUpdateError' },
+  });
+}
+
+// Buyer withdraws their own offer (PATCH /offers/:id/cancel). The backend
+// refuses once the artist has decided — see canManageOffer.
+export function useCancelOffer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (offerId: string) => patch<ApiOffer>({ path: `/offers/${offerId}/cancel` }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [Paths.OffersMineBuying] });
+    },
+    meta: { successKey: 'toastOfferCancelSuccess', errorKey: 'toastOfferCancelError' },
+  });
+}
+
+/**
+ * Whether the buyer can still update or cancel this offer: it's PENDING and
+ * the artist hasn't recorded a decision (mirrors vea-api's OffersService
+ * cancel/create rules — an approved offer marks the work sold, a rejected
+ * one is closed).
+ */
+export function canManageOffer(offer: Pick<ApiOffer, 'status' | 'artistDecision'>): boolean {
+  return offer.status === 'PENDING' && !offer.artistDecision;
+}
+
 export function useMyOffersAsBuyer(options?: { enabled?: boolean }) {
   return useApiGetList<ApiOffer>(Paths.OffersMineBuying, [Paths.OffersMineBuying], options);
 }

@@ -1,16 +1,23 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMyOffersAsBuyer, type ApiOffer } from '../../lib/api/domains/offers';
+import { canManageOffer, useCancelOffer, useMyOffersAsBuyer, type ApiOffer } from '../../lib/api/domains/offers';
+import ConfirmModal from '../common/ConfirmModal';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import { offerStatusKey, formatAmount } from './offerDisplay';
+import UpdateOfferModal from './UpdateOfferModal';
 
 // The offers the logged-in user made as a buyer (GET /offers/mine/buying).
 // Every role except SUPERADMIN can buy, so this table is shared by
 // BuyerPanel (VISITOR), ArtistPanel (SELLER) and CuratorPanel
-// (GALLERY_ADMIN). Read-only: accept/pay/deliver/release are seller/backend
-// owned transitions.
+// (GALLERY_ADMIN). While an offer is open (canManageOffer) the buyer can
+// update its amount or cancel it; accept/pay/deliver/release stay
+// seller/backend owned transitions.
 export default function BuyerOfferTable() {
   const { t } = useTranslation();
   const { data: offers, isLoading } = useMyOffersAsBuyer();
+  const cancelOffer = useCancelOffer();
+  const [updating, setUpdating] = useState<ApiOffer | null>(null);
+  const [cancelling, setCancelling] = useState<ApiOffer | null>(null);
 
   const columns: GenericTableColumn<ApiOffer>[] = [
     {
@@ -52,18 +59,68 @@ export default function BuyerOfferTable() {
             </>
           );
         }
+        // A cancelled/superseded offer never reaches the artist's decision.
+        if (offer.status === 'CANCELLED') return <span className="text-xs text-brand-500">—</span>;
         return <span className="text-xs text-brand-500">{t('buyerOfferDecisionPending')}</span>;
       },
+    },
+    {
+      key: 'actions',
+      header: t('buyerOfferActions'),
+      render: (offer) =>
+        canManageOffer(offer) ? (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setUpdating(offer)}
+              className="rounded-md bg-brand-700 px-2 py-1 text-xs font-medium text-white hover:bg-brand-800"
+            >
+              {t('buyerOfferUpdate')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCancelling(offer)}
+              className="rounded-md border border-red-300 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+            >
+              {t('buyerOfferCancel')}
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs text-brand-500">—</span>
+        ),
     },
   ];
 
   return (
-    <GenericTable
-      columns={columns}
-      data={offers}
-      getRowKey={(offer) => offer.id}
-      isLoading={isLoading}
-      emptyMessage={t('buyerOffersEmpty')}
-    />
+    <>
+      <GenericTable
+        columns={columns}
+        data={offers}
+        getRowKey={(offer) => offer.id}
+        isLoading={isLoading}
+        emptyMessage={t('buyerOffersEmpty')}
+      />
+
+      {updating && <UpdateOfferModal offer={updating} onClose={() => setUpdating(null)} />}
+
+      {cancelling && (
+        <ConfirmModal
+          message={t('buyerOfferCancelConfirm')}
+          confirmLabel={t('buyerOfferCancel')}
+          cancelLabel={t('commonCancel')}
+          tone="danger"
+          isSubmitting={cancelOffer.isPending}
+          onCancel={() => setCancelling(null)}
+          onConfirm={() => cancelOffer.mutate(cancelling.id, { onSuccess: () => setCancelling(null) })}
+        >
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-brand-500">{t('buyerOfferArtwork')}</dt>
+            <dd className="font-medium text-brand-900">{cancelling.artwork?.title ?? cancelling.artworkId}</dd>
+            <dt className="text-brand-500">{t('buyerOfferAmount')}</dt>
+            <dd className="text-brand-900">{formatAmount(cancelling.amount, cancelling.currency)}</dd>
+          </dl>
+        </ConfirmModal>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickCurrentOffer, type ApiOffer } from './offers';
+import { canManageOffer, pickCurrentOffer, type ApiOffer } from './offers';
 import { offerStatusKey } from '../../../components/panel/offerDisplay';
 
 const offer = (over: Partial<ApiOffer>): ApiOffer => ({
@@ -47,4 +47,21 @@ describe('offerStatusKey', () => {
     expect(offerStatusKey({ status: 'CANCELLED', supersededAt: null })).toBe('offerStatusCancelled');
     expect(offerStatusKey({ status: 'PENDING' })).toBe('offerStatusPending');
   });
+});
+
+describe('canManageOffer', () => {
+  it('allows an undecided pending offer', () => {
+    expect(canManageOffer(offer({}))).toBe(true);
+  });
+
+  it.each(['APPROVED', 'REJECTED'] as const)('refuses once the artist decided (%s)', (artistDecision) => {
+    expect(canManageOffer(offer({ artistDecision }))).toBe(false);
+  });
+
+  it.each(['ACCEPTED', 'PAYMENT_HELD', 'DELIVERED', 'RELEASED', 'REJECTED', 'CANCELLED'] as const)(
+    'refuses a %s offer',
+    (status) => {
+      expect(canManageOffer(offer({ status }))).toBe(false);
+    },
+  );
 });

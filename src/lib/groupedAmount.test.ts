@@ -3,6 +3,7 @@ import {
   caretForSignificantChars,
   formatGroupedAmount,
   parseGroupedAmount,
+  parsePastedAmount,
   significantCharsBefore,
 } from './groupedAmount';
 
@@ -27,6 +28,28 @@ describe('parseGroupedAmount', () => {
 
   it('round-trips to a number', () => {
     expect(Number(parseGroupedAmount('1 250 000,75'))).toBe(1250000.75);
+  });
+});
+
+describe('parsePastedAmount', () => {
+  it.each([
+    // [pasted, locale decimal separator, expected]
+    ['₺105.000,00', ',', '105000.00'],
+    ['105.000,00 TL', ',', '105000.00'],
+    ['$1,250.50', '.', '1250.50'],
+    ['1.000.000', ',', '1000000'],
+    ['1,000,000', '.', '1000000'],
+    ['105.000', ',', '105000'],
+    ['1,500', '.', '1500'],
+    ['1,500', ',', '1.50'],
+    ['1.5', ',', '1.5'],
+    ['12,75', ',', '12.75'],
+    ['€ 2 500,5', ',', '2500.5'],
+    ['105000', ',', '105000'],
+    ['', ',', ''],
+    ['abc', ',', ''],
+  ])('%j (decimal %j) → %j', (text, sep, raw) => {
+    expect(parsePastedAmount(text, sep)).toBe(raw);
   });
 });
 

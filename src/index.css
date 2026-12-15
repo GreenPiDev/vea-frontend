@@ -25,6 +25,23 @@
   --animate-loading-bounce: loading-bounce 2.2s ease-in-out infinite;
   --animate-loading-fade-in: loading-fade-in 0.25s ease-out;
   --animate-artwork-icon-breathe: artwork-icon-breathe 2.8s ease-in-out infinite;
+
+  /* Editorial serif for artwork titles (ArtworkDetailCard) — system fonts only, nothing downloaded. */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  /* ArtworkDetailCard open: backdrop fades, card rises a few px (opacity/transform only — composited). */
+  --animate-detail-backdrop-in: detail-backdrop-in 0.2s ease-out;
+  --animate-detail-card-in: detail-card-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes detail-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes detail-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
 
 :root {

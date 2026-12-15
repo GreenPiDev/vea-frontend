@@ -24,12 +24,15 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   const { section } = useParams<{ section: string }>();
 
   const navItems = [
-    { id: 'offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> },
+    { id: 'my-offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> },
     { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
   ];
 
-  if (section !== 'offers' && section !== 'favorites') {
-    return <Navigate to="/dashboard/buyer/offers" replace />;
+  // 'my-offers' matches the artist/organization panels' URL for the same
+  // list (offers this user made); 'offers' there means incoming offers. Any
+  // other section — incl. the old /dashboard/buyer/offers — lands here.
+  if (section !== 'my-offers' && section !== 'favorites') {
+    return <Navigate to="/dashboard/buyer/my-offers" replace />;
   }
 
   return (
@@ -48,7 +51,7 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
         </div>
       )}
 
-      {section === 'offers' && (
+      {section === 'my-offers' && (
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-white">{t('buyerPanelTitle')}</h2>
 

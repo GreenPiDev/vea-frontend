@@ -8,7 +8,7 @@ import { formatDate } from './panel/orgDetailFormat';
 import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
 import Login from './auth/Login';
-import { CopyIcon, HeartIcon, ShareIcon } from './layout/icons';
+import { CheckIcon, CloseIcon, CopyIcon, EyeIcon, HeartIcon, InfoIcon, PeopleIcon, ShareIcon } from './layout/icons';
 import { copyToClipboard } from '../lib/copyToClipboard';
 import { artworkShareUrl } from '../lib/share';
 import { useShareLink } from '../lib/useShareLink';
@@ -66,6 +66,8 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // i18n key of the success message once an offer went out (a replacement reads differently).
   const [offerSentKey, setOfferSentKey] = useState<string | null>(null);
   const [viewCount, setViewCount] = useState<number | null>(null);
+  // Distinct people who made an offer on this work (social proof — the count only, never who/how much).
+  const [bidderCount, setBidderCount] = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // Anonymous visitor tapped the heart: show the inline login prompt, and once
   // they've signed in (still on this card, no reload) add the artwork for them.
@@ -91,7 +93,12 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     if (!artwork.artworkId) return;
     recordViewMutate(
       { exhibitionId, artworkId: artwork.artworkId, sessionId: getViewSessionId() },
-      { onSuccess: (data) => setViewCount(data.count) },
+      {
+        onSuccess: (data) => {
+          setViewCount(data.count);
+          setBidderCount(data.bidderCount ?? null);
+        },
+      },
     );
   }, [artwork.artworkId, exhibitionId, recordViewMutate]);
   // hasApprovedOffer is the informal "artist already accepted a buyer"
@@ -172,6 +179,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
       { artworkId: artwork.artworkId, amount: toMinorUnits(Number(amount)) },
       {
         onSuccess: () => {
+          // A visitor's first offer on this work makes them a new bidder; a
+          // replacement (they already had one) doesn't change the head count.
+          if (!myOffer) setBidderCount((n) => (n === null ? n : n + 1));
           setOfferSentKey(hasOpenOffer ? 'artworkOfferUpdated' : 'artworkOfferSuccess');
           setShowOfferForm(false);
           setAmount('');
@@ -180,13 +190,36 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     );
   }
 
+  // Shared looks — premium but quiet: hairline borders, small tracked
+  // uppercase labels, one dark primary action.
+  const eyebrow = 'text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-500';
+  const roundButton =
+    'flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-200/80 bg-brand-50/90 text-brand-700 shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-brand-950';
+  const primaryButton =
+    'cursor-pointer rounded-lg bg-brand-900 px-6 py-3 text-base font-medium text-brand-50 shadow-sm transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50';
+  const tag =
+    'inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-white/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600';
+
+  const canOffer = isPurchasable && !isSold && !isOwnArtwork && canBuy;
+  const hasSpecs = Boolean(artwork.technique) || (artwork.heightCm != null && artwork.widthCm != null);
+  // The offer action lives in a footer that never scrolls away. The price
+  // deliberately does NOT sit next to it (it's with the artwork's details):
+  // side by side they read as "this button sends an offer at that price".
+  const showFooter = canOffer || (isPurchasable && isSold);
+
+  function closeOfferForm() {
+    setShowOfferForm(false);
+    setAmount('');
+    setShowMinAmountWarning(false);
+  }
+
   return (
     <>
     <div
       className={
         fullscreen
           ? '@container fixed inset-0 z-50 flex bg-brand-50'
-          : '@container fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4'
+          : '@container fixed inset-0 z-50 flex items-center justify-center bg-brand-950/70 p-4 backdrop-blur-sm motion-safe:animate-detail-backdrop-in @3xl:p-8'
       }
       onClick={onClose}
     >
@@ -194,23 +227,19 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         onClick={(e) => e.stopPropagation()}
         className={
           fullscreen
-            ? // Portrait (narrow) screens: picture on top, details scrolling under it; side by side once wide.
+            ? // Portrait (narrow) screens: picture on top, details under it; side by side once wide.
               'relative flex h-full w-full flex-col overflow-hidden bg-brand-50 @xl:flex-row'
-            : 'relative flex max-h-full w-full max-w-6xl flex-col rounded-2xl bg-brand-50 shadow-2xl @3xl:max-h-[88%] @3xl:flex-row'
+            : 'relative flex max-h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-brand-50 shadow-2xl ring-1 ring-brand-950/10 motion-safe:animate-detail-card-in @3xl:h-[min(90%,56rem)] @3xl:flex-row'
         }
       >
-        {/* Heart + close share one top-right row and one look (round outlined
-            buttons) so they never overlap; each has a hover tooltip. */}
-        <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
+        {/* Share / favorite / close: one frosted row in the card's top-right
+            corner — readable over the dark picture (portrait) and the light
+            details column (side by side) alike. */}
+        <div className="absolute right-3 top-3 z-10 flex items-center gap-2 @3xl:right-4 @3xl:top-4">
           {isPurchasable && (
             <Tooltip label={t('shareArtwork')}>
-              <button
-                type="button"
-                onClick={handleShareClick}
-                aria-label={t('shareArtwork')}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-300 bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-900"
-              >
-                <ShareIcon className="h-5 w-5" />
+              <button type="button" onClick={handleShareClick} aria-label={t('shareArtwork')} className={roundButton}>
+                <ShareIcon className="h-[18px] w-[18px]" />
               </button>
             </Tooltip>
           )}
@@ -222,36 +251,30 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                 disabled={isSold}
                 aria-pressed={isFavorite}
                 aria-label={t(isFavorite ? 'favoriteRemove' : 'favoriteAdd')}
-                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                className={
                   isSold
-                    ? 'cursor-not-allowed border-brand-200 bg-brand-50 text-brand-300 opacity-60'
+                    ? 'flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full border border-brand-200 bg-brand-50/90 text-brand-300 opacity-60 backdrop-blur'
                     : isFavorite
-                      ? 'cursor-pointer border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
-                      : 'cursor-pointer border-brand-300 bg-brand-50 text-brand-600 hover:bg-brand-100 hover:text-red-600'
-                }`}
+                      ? 'flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-red-200 bg-red-50/95 text-red-600 shadow-sm backdrop-blur transition-colors hover:bg-red-100'
+                      : `${roundButton} hover:text-red-600`
+                }
               >
-                <HeartIcon filled={isFavorite} className="h-5 w-5" />
+                <HeartIcon filled={isFavorite} className="h-[18px] w-[18px]" />
               </button>
             </Tooltip>
           )}
           <Tooltip label={t('artworkDetailClose')} align="end">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('artworkDetailClose')}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-300 bg-brand-50 text-lg text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-900"
-            >
-              ✕
+            <button type="button" onClick={onClose} aria-label={t('artworkDetailClose')} className={roundButton}>
+              <CloseIcon className="h-[18px] w-[18px]" />
             </button>
           </Tooltip>
         </div>
 
+        {/* The picture on a dark, softly lit "wall". */}
         <div
           aria-label={t('artworkDetailZoomLabel')}
-          className={`flex shrink-0 flex-col items-center gap-2 overflow-hidden bg-brand-950 pb-3 ${
-            fullscreen
-              ? 'h-[45%] w-full @xl:h-full @xl:w-[45%]'
-              : 'h-80 rounded-t-2xl @3xl:h-auto @3xl:w-[40%] @3xl:rounded-l-2xl @3xl:rounded-tr-none'
+          className={`flex shrink-0 flex-col items-center overflow-hidden bg-[radial-gradient(ellipse_at_center,var(--color-brand-900)_0%,var(--color-brand-950)_75%)] ${
+            fullscreen ? 'h-[45%] w-full @xl:h-full @xl:w-1/2' : 'h-72 @3xl:h-full @3xl:w-[56%]'
           }`}
         >
           {/* Pinch/wheel zooms in place; a tap opens the fullscreen viewer. */}
@@ -260,85 +283,116 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             alt={artwork.title}
             onTap={() => setLightboxOpen(true)}
             magnifier={CARD_MAGNIFIER}
-            className="min-h-0 w-full flex-1 p-4"
+            className={`min-h-0 w-full flex-1 ${fullscreen ? 'p-4 @xl:p-8' : 'p-6 @3xl:p-12'}`}
           />
-          <span className="px-3 text-center text-xs font-medium text-brand-200">
+          <span className="px-4 pb-3 text-center text-[11px] tracking-wide text-brand-300/80">
             {t(fullscreen ? 'artworkDetailZoomHintTouch' : 'artworkDetailZoomHint')}
           </span>
         </div>
 
-        <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto ${
-          fullscreen ? 'p-5 @xl:pr-14' : 'rounded-b-2xl p-6 @3xl:rounded-bl-none @3xl:rounded-r-2xl'
-        }`}>
-          <div className={fullscreen ? '@xl:pr-24' : 'pr-32'}>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto ${
+              fullscreen ? 'px-5 pb-5 pt-3 @xl:px-8' : 'px-6 pb-6 pt-3 @3xl:px-10 @3xl:pb-8 @3xl:pt-4'
+            }`}
+          >
             <div>
-              <h2 className="text-2xl font-semibold leading-tight text-brand-900">{artwork.title}</h2>
-              <p className="mt-1 text-base text-brand-600">
-                {artwork.artist}
-                {artwork.year ? ` · ${artwork.year}` : ''}
-              </p>
+              {/* Tag row shares the buttons' height and keeps clear of them. */}
+              <div className={`flex min-h-10 flex-wrap items-center gap-1.5 ${fullscreen ? '@xl:pr-36' : 'pr-36'}`}>
+                {artwork.category && <span className={tag}>{t(CATEGORY_KEYS[artwork.category])}</span>}
+                {artwork.framed != null && (
+                  <span className={tag}>{t(artwork.framed ? 'artworkDetailFramed' : 'artworkDetailUnframed')}</span>
+                )}
+                {isSold ? (
+                  <span className={`${tag} border-red-200 bg-red-50 text-red-700`}>
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-red-600" />
+                    {t('artworkSoldLabel')}
+                  </span>
+                ) : (
+                  artwork.status && <span className={tag}>{t(STATUS_KEYS[artwork.status])}</span>
+                )}
+              </div>
+
+              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-brand-500">{artwork.artist}</p>
+              <h2
+                className={`mt-2 font-display leading-[1.15] text-brand-950 ${
+                  fullscreen ? 'text-2xl @xl:text-3xl' : 'text-3xl @3xl:text-[2.5rem]'
+                }`}
+              >
+                {artwork.title}
+              </h2>
+              {artwork.year && <p className="mt-2 text-base text-brand-600">{artwork.year}</p>}
+
+              {/* Interest signals: views quiet, bidders a soft highlighted tag
+                  (social proof, visible without scrolling). No bidder tag at
+                  0 — "nobody offered" would discourage. */}
+              {(viewCount !== null || (bidderCount ?? 0) > 0) && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                  {viewCount !== null && (
+                    <span className="inline-flex items-center gap-1.5 text-brand-500">
+                      <EyeIcon className="h-4 w-4" />
+                      {t('artworkViewCount', { count: viewCount })}
+                    </span>
+                  )}
+                  {(bidderCount ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-100 px-2.5 py-0.5 font-medium text-brand-800">
+                      <PeopleIcon className="h-4 w-4 text-brand-600" />
+                      {t('artworkBidderCount', { count: bidderCount })}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
 
-          {isPurchasable && isSold && (
-            <p className="flex items-center gap-2 text-base font-medium text-red-700">
-              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-red-600" />
-              {t('artworkDetailSoldNotice')}
-            </p>
-          )}
-
-          {canFavorite && favoriteLoginOpen && !isAuthenticated && (
-            <div className="rounded-md border border-brand-200 bg-white p-3">
-              <p className="mb-2 text-base text-brand-700">{t('favoriteLoginPrompt')}</p>
-              <Login autoFocusEmail={false} />
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            {artwork.category && (
-              <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
-                {t(CATEGORY_KEYS[artwork.category])}
-              </span>
-            )}
-            {artwork.framed != null && (
-              <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
-                {t(artwork.framed ? 'artworkDetailFramed' : 'artworkDetailUnframed')}
-              </span>
-            )}
-            {isSold ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-red-600" />
-                {t('artworkSoldLabel')}
-              </span>
-            ) : (
-              artwork.status && (
-                <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-medium text-brand-800">
-                  {t(STATUS_KEYS[artwork.status])}
-                </span>
-              )
-            )}
-          </div>
-
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
-            {artwork.technique && (
-              <div className="col-span-2">
-                <dt className="text-sm text-brand-500">{t('artworkDetailTechniqueLabel')}</dt>
-                <dd className="text-brand-800">{artwork.technique}</dd>
+            {canFavorite && favoriteLoginOpen && !isAuthenticated && (
+              <div className="rounded-xl border border-brand-200 bg-white p-4 @3xl:p-5">
+                <p className="mb-3 text-base text-brand-700">{t('favoriteLoginPrompt')}</p>
+                <Login autoFocusEmail={false} />
               </div>
             )}
-            {artwork.heightCm != null && artwork.widthCm != null && (
+
+            {hasSpecs && (
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-brand-200/70 py-5">
+                {artwork.technique && (
+                  <div className="col-span-2">
+                    <dt className={eyebrow}>{t('artworkDetailTechniqueLabel')}</dt>
+                    <dd className="mt-1 text-base text-brand-900">{artwork.technique}</dd>
+                  </div>
+                )}
+                {artwork.heightCm != null && artwork.widthCm != null && (
+                  <div>
+                    <dt className={eyebrow}>{t('artworkDetailDimensionsLabel')}</dt>
+                    <dd className="mt-1 text-base tabular-nums text-brand-900">
+                      {t('artworkDetailDimensions', { height: artwork.heightCm, width: artwork.widthCm })}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {artwork.story && (
               <div>
-                <dt className="text-sm text-brand-500">{t('artworkDetailDimensionsLabel')}</dt>
-                <dd className="text-brand-800">
-                  {t('artworkDetailDimensions', { height: artwork.heightCm, width: artwork.widthCm })}
-                </dd>
+                <p className={eyebrow}>{t('artworkDetailManifestoLabel')}</p>
+                <p className="mt-2 whitespace-pre-line border-l-2 border-brand-300 pl-4 font-display text-lg italic leading-relaxed text-brand-800">
+                  {artwork.story}
+                </p>
               </div>
             )}
+
+            {artwork.note && (
+              <div>
+                <p className={eyebrow}>{t('artworkDetailSpecialNotesLabel')}</p>
+                <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-brand-700">{artwork.note}</p>
+              </div>
+            )}
+
             {priceLabel && (
-              <div>
-                <dt className="text-sm text-brand-500">{t('artworkFormPrice')}</dt>
-                <dd className="inline-flex items-center gap-1.5 font-medium text-brand-900">
-                  {priceLabel}
+              <div className="border-t border-brand-200/70 pt-5">
+                <p className={eyebrow}>{t('artworkFormPrice')}</p>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className="text-2xl font-semibold tabular-nums tracking-tight text-brand-950 @3xl:text-[1.75rem]">
+                    {priceLabel}
+                  </span>
                   <Tooltip label={t('copyPrice')} placement="top">
                     <button
                       type="button"
@@ -348,114 +402,138 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                         );
                       }}
                       aria-label={t('copyPrice')}
-                      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-brand-500 transition-colors hover:bg-brand-100 hover:text-brand-800"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-brand-500 transition-colors hover:bg-brand-100 hover:text-brand-900"
                     >
-                      <CopyIcon className="h-3.5 w-3.5" />
+                      <CopyIcon className="h-4 w-4" />
                     </button>
                   </Tooltip>
-                </dd>
+                </div>
               </div>
             )}
-          </dl>
 
-          {artwork.story && (
-            <div className="border-l-2 border-brand-300 pl-3">
-              <p className="text-sm font-medium uppercase tracking-wide text-brand-500">
-                {t('artworkDetailManifestoLabel')}
+            {(!isPurchasable || (isPurchasable && !isSold && isOwnArtwork)) && (
+              <p className="flex items-start gap-2.5 rounded-lg border border-brand-200 bg-white/60 px-4 py-3 text-sm text-brand-700">
+                <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
+                {t(!isPurchasable ? 'artworkDetailDemoNotice' : 'artworkDetailOwnArtworkNotice')}
               </p>
-              <p className="mt-1 whitespace-pre-line text-base italic text-brand-700">{artwork.story}</p>
-            </div>
-          )}
+            )}
 
-          {artwork.note && (
-            <div>
-              <p className="text-sm font-medium uppercase tracking-wide text-brand-500">
-                {t('artworkDetailSpecialNotesLabel')}
-              </p>
-              <p className="mt-1 whitespace-pre-line text-base text-brand-700">{artwork.note}</p>
-            </div>
-          )}
+            {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && !favoriteLoginOpen && (
+              <div className="rounded-xl border border-brand-200 bg-white p-4 @3xl:p-5">
+                <p className="mb-3 text-base text-brand-700">{t('artworkDetailLoginPrompt')}</p>
+                <Login autoFocusEmail={false} />
+              </div>
+            )}
 
-          {viewCount !== null && (
-            <p className="text-sm text-brand-500">{t('artworkViewCount', { count: viewCount })}</p>
-          )}
-
-          {!isPurchasable && (
-            <p className="text-base text-brand-600">{t('artworkDetailDemoNotice')}</p>
-          )}
-
-          {isPurchasable && !isSold && isOwnArtwork && (
-            <p className="text-base text-brand-600">{t('artworkDetailOwnArtworkNotice')}</p>
-          )}
-
-          {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && !favoriteLoginOpen && (
-            <div>
-              <p className="mb-2 text-base text-brand-600">{t('artworkDetailLoginPrompt')}</p>
-              <Login autoFocusEmail={false} />
-            </div>
-          )}
-
-          {isPurchasable && !isSold && !isOwnArtwork && canBuy && (
-            <div className="border-t border-brand-200 pt-4">
-              {offerSentKey && <p className="mb-3 text-base font-medium text-brand-800">{t(offerSentKey)}</p>}
-              {myOffer && (
-                <div className="mb-3 rounded-md border border-brand-200 bg-brand-100 px-3 py-2 text-base text-brand-800">
-                  <p className="font-medium">{t('artworkMyOfferTitle')}</p>
-                  <p>
+            {canOffer && myOffer && (
+              <div className="rounded-xl border border-brand-200 bg-white px-4 py-3">
+                <p className={eyebrow}>{t('artworkMyOfferTitle')}</p>
+                <p className="mt-1 text-base text-brand-900">
+                  <span className="text-lg font-semibold tabular-nums">
                     {new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency: myOffer.currency }).format(
                       myOffer.amount / 100,
-                    )}{' '}
-                    · {formatDate(myOffer.createdAt, i18n.language)}
-                  </p>
-                  <p className="text-brand-600">
-                    {myOffer.artistDecision === 'REJECTED' ? t('artworkMyOfferRejected') : t('artworkMyOfferPending')}
-                  </p>
-                </div>
+                    )}
+                  </span>
+                  <span className="text-brand-500"> · {formatDate(myOffer.createdAt, i18n.language)}</span>
+                </p>
+                <p className="mt-1 flex items-center gap-2 text-sm text-brand-600">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${myOffer.artistDecision === 'REJECTED' ? 'bg-red-500' : 'bg-brand-400'}`}
+                  />
+                  {myOffer.artistDecision === 'REJECTED' ? t('artworkMyOfferRejected') : t('artworkMyOfferPending')}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {showFooter && (
+            <div
+              className={`shrink-0 border-t border-brand-200/80 bg-brand-100/50 ${
+                fullscreen
+                  ? 'px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 @xl:px-8'
+                  : 'px-6 py-4 @3xl:px-10 @3xl:py-5'
+              }`}
+            >
+              {offerSentKey && (
+                <p className="mb-3 flex items-center gap-2 text-sm font-medium text-brand-800">
+                  <CheckIcon className="h-4 w-4 shrink-0 text-brand-600" />
+                  {t(offerSentKey)}
+                </p>
               )}
-              {!showOfferForm ? (
-                <button
-                  type="button"
-                  onClick={() => setShowOfferForm(true)}
-                  className="rounded-md bg-brand-700 px-3 py-2 text-base font-medium text-white hover:bg-brand-800"
-                >
-                  {t(hasOpenOffer ? 'artworkMyOfferUpdate' : 'artworkOfferSubmit')}
-                </button>
-              ) : (
-                <form onSubmit={handleSubmitOffer} className="flex flex-col gap-2">
-                  {hasOpenOffer && <p className="text-base text-brand-600">{t('artworkOfferReplaceNotice')}</p>}
-                  <label className="text-base text-brand-700" htmlFor="artwork-offer-amount">
-                    {t('artworkOfferAmountLabel')}
-                  </label>
-                  <div className="flex items-center rounded-md border border-brand-300 bg-white focus-within:border-brand-500">
-                    {artwork.currency && (
-                      <span aria-hidden="true" className="select-none pl-3 text-base text-brand-600">
-                        {currencySymbol(artwork.currency, currentIntlLocale())}
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                {isPurchasable && isSold && (
+                  <p className="inline-flex items-center gap-2 text-sm font-medium text-red-700">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-600" />
+                    {t('artworkDetailSoldNotice')}
+                  </p>
+                )}
+                {canOffer && !showOfferForm && (
+                  <>
+                    {/* Says up front that this only opens the form — nothing is sent yet. */}
+                    <p className="min-w-0 flex-1 basis-56 text-sm text-brand-600">{t('artworkOfferStartHint')}</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowOfferForm(true)}
+                      className={`${primaryButton} grow @sm:grow-0`}
+                    >
+                      {t(hasOpenOffer ? 'artworkMyOfferUpdate' : 'artworkOfferOpen')}
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {canOffer && showOfferForm && (
+                <form onSubmit={handleSubmitOffer} className="mt-4 flex flex-col gap-2">
+                  {hasOpenOffer && <p className="text-sm text-brand-600">{t('artworkOfferReplaceNotice')}</p>}
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <label className={eyebrow} htmlFor="artwork-offer-amount">
+                      {t('artworkOfferAmountLabel')}
+                    </label>
+                    {/* The asking price as a reference right where the amount is typed. */}
+                    {priceLabel && (
+                      <span className="text-sm text-brand-500">
+                        {t('artworkFormPrice')}: <span className="font-medium tabular-nums text-brand-800">{priceLabel}</span>
                       </span>
                     )}
-                    <GroupedAmountInput
-                      id="artwork-offer-amount"
-                      required
-                      autoFocus
-                      value={amount}
-                      onValueChange={(raw) => {
-                        setAmount(raw);
-                        setShowMinAmountWarning(false);
-                      }}
-                      className="min-w-0 flex-1 rounded-md bg-transparent px-3 py-2 text-base text-brand-900 outline-none"
-                    />
+                  </div>
+                  <div className="flex flex-col gap-2 @sm:flex-row">
+                    <div className="flex min-w-0 flex-1 items-center rounded-lg border border-brand-300 bg-white transition-shadow focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200">
+                      {artwork.currency && (
+                        <span aria-hidden="true" className="select-none pl-4 text-lg text-brand-500">
+                          {currencySymbol(artwork.currency, currentIntlLocale())}
+                        </span>
+                      )}
+                      <GroupedAmountInput
+                        id="artwork-offer-amount"
+                        required
+                        autoFocus
+                        value={amount}
+                        onValueChange={(raw) => {
+                          setAmount(raw);
+                          setShowMinAmountWarning(false);
+                        }}
+                        className="min-w-0 flex-1 rounded-lg bg-transparent px-3 py-2.5 text-lg tabular-nums text-brand-950 outline-none"
+                      />
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={closeOfferForm}
+                        className="flex-1 cursor-pointer rounded-lg border border-brand-300 bg-white px-4 py-3 text-base font-medium text-brand-700 transition-colors hover:bg-brand-50 @sm:flex-none"
+                      >
+                        {t('commonCancel')}
+                      </button>
+                      <button type="submit" disabled={createOffer.isPending} className={`${primaryButton} flex-1 @sm:flex-none`}>
+                        {createOffer.isPending ? t('artworkOfferSending') : t('artworkOfferSubmit')}
+                      </button>
+                    </div>
                   </div>
                   {showMinAmountWarning && belowMinimum && minAmountLabel && (
-                    <p className="text-base font-medium text-red-600">
+                    <p className="text-sm font-medium text-red-600">
                       {t('artworkOfferMinAmount', { amount: minAmountLabel })}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={createOffer.isPending}
-                    className="rounded-md bg-brand-700 px-3 py-2 text-base font-medium text-white hover:bg-brand-800 disabled:opacity-50"
-                  >
-                    {createOffer.isPending ? t('artworkOfferSending') : t('artworkOfferSubmit')}
-                  </button>
                 </form>
               )}
             </div>
@@ -472,9 +550,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         <button
           onClick={() => setLightboxOpen(false)}
           aria-label={t('artworkDetailClose')}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
         >
-          ✕
+          <CloseIcon className="h-[18px] w-[18px]" />
         </button>
         {/* Pinch / wheel / double-tap to zoom, drag to pan. */}
         <ZoomableImage src={artwork.image} alt={artwork.title} magnifier={LIGHTBOX_MAGNIFIER} className="h-full w-full" />

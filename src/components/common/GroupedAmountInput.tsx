@@ -4,6 +4,7 @@ import {
   caretForSignificantChars,
   formatGroupedAmount,
   parseGroupedAmount,
+  parsePastedAmount,
   significantCharsBefore,
 } from '../../lib/groupedAmount';
 
@@ -46,6 +47,22 @@ export default function GroupedAmountInput({ value, onValueChange, ...rest }: Pr
       inputMode="decimal"
       autoComplete="off"
       value={display}
+      onPaste={(e) => {
+        // A pasted amount is usually formatted ("₺105.000,00"); onChange would
+        // read its first "." as the decimal point. Normalise it here instead.
+        const pasted = parsePastedAmount(e.clipboardData.getData('text'), decimalSeparator);
+        if (pasted === '') return;
+        e.preventDefault();
+        const el = e.currentTarget;
+        const start = el.selectionStart ?? display.length;
+        const end = el.selectionEnd ?? display.length;
+        const inserted = formatGroupedAmount(pasted, decimalSeparator);
+        const text = display.slice(0, start) + inserted + display.slice(end);
+        const raw = parseGroupedAmount(text);
+        const significant = significantCharsBefore(text, start + inserted.length);
+        pendingCaret.current = caretForSignificantChars(formatGroupedAmount(raw, decimalSeparator), significant);
+        onValueChange(raw);
+      }}
       onChange={(e) => {
         const text = e.target.value;
         const caret = e.target.selectionStart ?? text.length;

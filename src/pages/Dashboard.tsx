@@ -131,7 +131,7 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
       return (
         <Routes>
           <Route path="buyer/:section" element={<BuyerPanel onBack={onBack} />} />
-          <Route path="*" element={<Navigate to="buyer/offers" replace />} />
+          <Route path="*" element={<Navigate to="buyer/my-offers" replace />} />
         </Routes>
       );
   }

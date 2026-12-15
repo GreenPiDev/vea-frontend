@@ -37,6 +37,13 @@ function renderMessage(n: ApiNotification, t: (key: string, opts?: Record<string
         previousAmount: format(payload.previousAmount),
       });
     }
+    case 'OFFER_CANCELLED': {
+      const amount = new Intl.NumberFormat(currentIntlLocale(), {
+        style: 'currency',
+        currency: String(payload.currency ?? 'TRY'),
+      }).format(Number(payload.amount ?? 0) / 100);
+      return t('notifOfferCancelled', { artworkTitle: payload.artworkTitle, amount });
+    }
     case 'OFFER_DECISION': {
       const key = payload.decision === 'APPROVED' ? 'notifOfferDecisionApproved' : 'notifOfferDecisionRejected';
       return t(key, { artworkTitle: payload.artworkTitle });
