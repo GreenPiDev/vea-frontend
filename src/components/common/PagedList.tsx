@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import GenericTable, { type GenericTableColumn, type GenericTableExpandable } from './GenericTable';
 import Pagination from './Pagination';
+import SearchField, { listFilterSelectClass } from './SearchField';
 import type { Paginated } from '../../lib/api/paged';
 import type { ListFilters, PagedListState } from '../../lib/usePagedListState';
 
@@ -54,19 +55,14 @@ export default function PagedList<T, F extends ListFilters>({
     }
   }, [data, page, setPage]);
 
-  const fieldClass =
-    'rounded-md border border-brand-300 bg-white px-3 py-2 text-sm text-brand-900 outline-none focus:border-brand-500';
-
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
+        <SearchField
           value={list.searchInput}
-          onChange={(e) => list.setSearchInput(e.target.value)}
+          onChange={list.setSearchInput}
           placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
-          className={`${fieldClass} min-w-56 flex-1 sm:max-w-sm`}
+          status={isFetching && !isLoading ? t('listLoading') : data ? t('listResultCount', { count: data.total }) : undefined}
         />
         {filters.map((filter) => (
           <select
@@ -74,7 +70,7 @@ export default function PagedList<T, F extends ListFilters>({
             aria-label={filter.label}
             value={list.filters[filter.key] ?? ''}
             onChange={(e) => list.setFilter(filter.key, (e.target.value || undefined) as F[typeof filter.key])}
-            className={fieldClass}
+            className={listFilterSelectClass}
           >
             <option value="">{t('listFilterAll', { label: filter.label })}</option>
             {filter.options.map((option) => (
@@ -84,9 +80,6 @@ export default function PagedList<T, F extends ListFilters>({
             ))}
           </select>
         ))}
-        <span className="ml-auto text-xs text-brand-300" aria-live="polite">
-          {isFetching && !isLoading ? t('listLoading') : data ? t('listResultCount', { count: data.total }) : ''}
-        </span>
       </div>
 
       <GenericTable

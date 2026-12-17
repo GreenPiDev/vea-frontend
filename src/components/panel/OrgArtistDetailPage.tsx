@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import PanelLayout from '../layout/PanelLayout';
 import BackLink from '../layout/BackLink';
 import KpiCard from '../common/KpiCard';
+import SearchField, { listFilterSelectClass } from '../common/SearchField';
 import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
 import Tabs, { TabPanel, type TabItem } from '../common/Tabs';
 import { useCuratorNavItems } from './curatorNavItems';
@@ -60,9 +61,6 @@ const OFFER_STATUS_BADGE: Record<OfferStatus, string> = {
   REJECTED: 'bg-red-100 text-red-800',
   CANCELLED: 'bg-brand-200 text-brand-600',
 };
-
-const fieldClass =
-  'rounded-md border border-brand-300 bg-white px-3 py-2 text-sm text-brand-900 outline-none focus:border-brand-500';
 
 // /dashboard/organization/artists/:artistId — the curator's full view of one
 // artist of their gallery, opened from OrgArtistList's row click: profile
@@ -391,19 +389,17 @@ function ArtworksTab({ artworks }: { artworks: ApiArtistDetailArtwork[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
+        <SearchField
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           placeholder={t('orgArtistArtworkSearch')}
-          aria-label={t('orgArtistArtworkSearch')}
-          className={`${fieldClass} min-w-56 flex-1 sm:max-w-sm`}
+          status={t('listResultCount', { count: visible.length })}
         />
         <select
           aria-label={t('orgDetailArtworkColStatus')}
           value={status}
           onChange={(e) => setStatus(e.target.value as ArtworkStatus | '')}
-          className={fieldClass}
+          className={listFilterSelectClass}
         >
           <option value="">{t('listFilterAll', { label: t('orgDetailArtworkColStatus') })}</option>
           {(Object.keys(ARTWORK_STATUS_KEYS) as ArtworkStatus[]).map((value) => (
@@ -412,9 +408,6 @@ function ArtworksTab({ artworks }: { artworks: ApiArtistDetailArtwork[] }) {
             </option>
           ))}
         </select>
-        <span className="ml-auto text-xs text-brand-300" aria-live="polite">
-          {t('listResultCount', { count: visible.length })}
-        </span>
       </div>
 
       <GenericTable
@@ -524,7 +517,7 @@ function OffersTab({ offers }: { offers: ArtistOfferRow[] }) {
           aria-label={t('orgOfferStatus')}
           value={status}
           onChange={(e) => setStatus(e.target.value as OfferStatus | '')}
-          className={fieldClass}
+          className={listFilterSelectClass}
         >
           <option value="">{t('listFilterAll', { label: t('orgOfferStatus') })}</option>
           {(Object.keys(OFFER_STATUS_KEYS) as OfferStatus[]).map((value) => (

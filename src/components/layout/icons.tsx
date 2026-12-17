@@ -382,6 +382,16 @@ export function PackageIcon({ className }: IconProps) {
   );
 }
 
+// A magnifier — list search boxes.
+export function SearchIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.35-4.35" />
+    </svg>
+  );
+}
+
 // A delivery truck — sales to ship.
 export function TruckIcon({ className }: IconProps) {
   return (
