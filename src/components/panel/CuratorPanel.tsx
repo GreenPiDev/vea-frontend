@@ -83,6 +83,7 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'exhibition-templates' ||
         section === 'artists' ||
         section === 'customers' ||
+        section === 'revenue' ||
         section === 'offers' ||
         section === 'sales' ||
         section === 'orders' ||

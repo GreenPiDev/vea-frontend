@@ -2,19 +2,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRevenueReport, type RevenueReportRow, type RevenueTotals } from '../../../lib/api/domains/revenue';
 import GenericTable, { type GenericTableColumn } from '../../common/GenericTable';
+import KpiCard from '../../common/KpiCard';
 import { formatAmount } from '../offerDisplay';
 import { formatDate } from '../orgDetailFormat';
-import RevenueBreakdown from './RevenueBreakdown';
+import RevenueSaleModal from './RevenueSaleModal';
 
 /**
- * Completed sales and their split: totals per currency (never added across
- * currencies), then one row per sale — a row opens its full breakdown with
- * the rates it was sold at.
+ * Completed sales and their split: a KPI row of totals per currency (never
+ * added across currencies), then one row per sale — a row click opens its full
+ * breakdown in a modal, with the rates it was sold at.
  */
 export default function RevenueReportTab() {
   const { t, i18n } = useTranslation();
   const { data, isLoading, isError } = useRevenueReport();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Looked up by id so an open modal follows a refetch (e.g. the artist gets paid).
+  const openRow = data?.rows.find((row) => row.id === openId);
 
   if (isError) return <p className="text-sm text-red-300">{t('revenueLoadError')}</p>;
 
@@ -32,10 +35,18 @@ export default function RevenueReportTab() {
       key: 'artwork',
       header: t('orderColArtwork'),
       render: (row) => (
-        <span>
+        // A button so the row's modal is reachable from the keyboard too.
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpenId(row.id);
+          }}
+          className="cursor-pointer text-left max-md:text-right"
+        >
           <span className="block font-medium text-brand-950">{row.artwork.title}</span>
           <span className="block text-xs text-brand-600">{row.artwork.artistName}</span>
-        </span>
+        </button>
       ),
     },
     {
@@ -88,15 +99,11 @@ export default function RevenueReportTab() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-3xl text-sm text-brand-100">{t('revenueReportIntro')}</p>
+      <p className="text-sm text-brand-100">{t('revenueReportIntro')}</p>
 
-      {data && data.totals.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {data.totals.map((totals) => (
-            <TotalsCard key={totals.currency} totals={totals} />
-          ))}
-        </div>
-      )}
+      {data?.totals.map((totals) => (
+        <TotalsRow key={totals.currency} totals={totals} />
+      ))}
 
       {data && data.withoutSplit > 0 && (
         <p className="text-sm text-amber-200">{t('revenueWithoutSplit', { count: data.withoutSplit })}</p>
@@ -108,32 +115,39 @@ export default function RevenueReportTab() {
         isLoading={isLoading}
         getRowKey={(row) => row.id}
         emptyMessage={t('revenueReportEmpty')}
-        expandable={{
-          isExpanded: (row) => row.id === expandedId,
-          onToggle: (row) => setExpandedId((id) => (id === row.id ? null : row.id)),
-          renderExpanded: (row) =>
-            row.split ? (
-              <div className="max-w-md">
-                <RevenueBreakdown split={row.split} rates={row.rates} />
-              </div>
-            ) : (
-              <p className="text-sm text-brand-600">{t('revenueNoSplitForOrder')}</p>
-            ),
-        }}
+        onRowClick={(row) => setOpenId(row.id)}
       />
+
+      {openRow && <RevenueSaleModal row={openRow} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
 
-function TotalsCard({ totals }: { totals: RevenueTotals }) {
+function TotalsRow({ totals }: { totals: RevenueTotals }) {
   const { t } = useTranslation();
+  const money = (minor: number) => formatAmount(minor, totals.currency);
+  // Seller + Agora + Green Pi + iyzico add up to what the buyers paid.
   return (
-    <section className="rounded-lg bg-white p-4 shadow ring-1 ring-brand-200">
-      <h3 className="mb-3 flex items-baseline justify-between gap-3 font-semibold text-brand-950">
+    <section className="flex flex-col gap-2">
+      <h3 className="flex items-baseline gap-3 font-semibold text-white">
         <span>{t('revenueTotalsTitle', { currency: totals.currency })}</span>
-        <span className="text-sm font-normal text-brand-600">{t('revenueSalesCount', { count: totals.count })}</span>
+        <span className="text-sm font-normal text-brand-200">{t('revenueSalesCount', { count: totals.count })}</span>
       </h3>
-      <RevenueBreakdown split={{ ...totals, method: 'CARD' }} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <KpiCard label={t('revenueTotalPaid')} value={money(totals.total)} />
+        <KpiCard label={t('revenueArtistShare')} value={money(totals.artistShare)} />
+        <KpiCard label={t('revenueAgoraShare')} value={money(totals.agoraShare)} />
+        <KpiCard label={t('revenueGreenPiShare')} value={money(totals.greenPiShare)} />
+        <KpiCard
+          label={t('revenueProviderFee')}
+          value={money(totals.providerFee)}
+          hint={
+            totals.providerFee > 0
+              ? `${t('revenueBuyerFeePart')}: ${money(totals.buyerFee)} · ${t('revenuePoolFee')}: ${money(totals.poolFee)}`
+              : undefined
+          }
+        />
+      </div>
     </section>
   );
 }

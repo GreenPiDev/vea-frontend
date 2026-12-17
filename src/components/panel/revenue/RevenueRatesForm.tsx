@@ -18,7 +18,8 @@ import {
   percentToBps,
 } from '../../../lib/revenueRates';
 import ConfirmModal from '../../common/ConfirmModal';
-import { formatDate } from '../orgDetailFormat';
+import { formatDateTime } from '../orgDetailFormat';
+import RevenueRatesHistory from './RevenueRatesHistory';
 
 type PercentField = 'artistShareBps' | 'cardFeeBps' | 'buyerFeeShareBps' | 'agoraShareBps' | 'greenPiTaxBps';
 
@@ -96,53 +97,55 @@ function RatesForm({ settings }: { settings: RevenueSettings }) {
     'w-24 rounded-md border border-brand-300 bg-white px-3 py-2 text-right text-sm tabular-nums text-brand-950 focus:border-brand-600 focus:outline-none';
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <p className="text-sm text-brand-100">{t('revenueRatesIntro')}</p>
       <p className="text-xs text-brand-300">
         {settings.updatedAt
           ? t('revenueRatesUpdated', {
-              date: formatDate(settings.updatedAt, i18n.language),
+              date: formatDateTime(settings.updatedAt, i18n.language),
               who: settings.history[0]?.createdBy?.name || settings.history[0]?.createdBy?.email || '—',
             })
           : t('revenueRatesDefaultsInUse')}
       </p>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 rounded-lg bg-white p-5 shadow ring-1 ring-brand-200">
-        {PERCENT_FIELDS.map(({ key, label, hint }) => (
-          <div key={key} className="flex flex-wrap items-start justify-between gap-3 border-b border-brand-100 pb-4 last:border-0">
-            <label htmlFor={`rate-${key}`} className="min-w-0 flex-1 text-sm">
-              <span className="block font-medium text-brand-950">{t(label)}</span>
-              <span className="block text-brand-600">
-                {key === 'artistShareBps' && artistBps !== null
-                  ? t(hint, { pool: formatBps(10_000 - artistBps, locale) })
-                  : key === 'agoraShareBps' && agoraBps !== null
-                    ? t(hint, { greenPi: formatBps(10_000 - agoraBps, locale) })
-                    : t(hint)}
+        <div className="grid gap-x-12 gap-y-4 lg:grid-cols-2">
+          {PERCENT_FIELDS.map(({ key, label, hint }) => (
+            <div key={key} className="flex flex-wrap items-start justify-between gap-3 border-b border-brand-100 pb-4">
+              <label htmlFor={`rate-${key}`} className="min-w-0 flex-1 text-sm">
+                <span className="block font-medium text-brand-950">{t(label)}</span>
+                <span className="block text-brand-600">
+                  {key === 'artistShareBps' && artistBps !== null
+                    ? t(hint, { pool: formatBps(10_000 - artistBps, locale) })
+                    : key === 'agoraShareBps' && agoraBps !== null
+                      ? t(hint, { greenPi: formatBps(10_000 - agoraBps, locale) })
+                      : t(hint)}
+                </span>
+              </label>
+              <span className="flex flex-col items-end">
+                <span className="flex items-center gap-1.5 text-sm text-brand-700">
+                  %
+                  <input
+                    id={`rate-${key}`}
+                    inputMode="decimal"
+                    value={values.percents[key]}
+                    onChange={(e) =>
+                      setValues((v) => ({
+                        ...v,
+                        percents: { ...v.percents, [key]: normalizeDecimalInput(e.target.value, separator) },
+                      }))
+                    }
+                    aria-invalid={showErrors && percentInvalid(key)}
+                    className={input}
+                  />
+                </span>
+                {showErrors && percentInvalid(key) && (
+                  <span className="mt-1 text-xs text-red-600">{t('revenueRateInvalid')}</span>
+                )}
               </span>
-            </label>
-            <span className="flex flex-col items-end">
-              <span className="flex items-center gap-1.5 text-sm text-brand-700">
-                %
-                <input
-                  id={`rate-${key}`}
-                  inputMode="decimal"
-                  value={values.percents[key]}
-                  onChange={(e) =>
-                    setValues((v) => ({
-                      ...v,
-                      percents: { ...v.percents, [key]: normalizeDecimalInput(e.target.value, separator) },
-                    }))
-                  }
-                  aria-invalid={showErrors && percentInvalid(key)}
-                  className={input}
-                />
-              </span>
-              {showErrors && percentInvalid(key) && (
-                <span className="mt-1 text-xs text-red-600">{t('revenueRateInvalid')}</span>
-              )}
-            </span>
-          </div>
-        ))}
+            </div>
+          ))}
+        </div>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-brand-950">{t('revenueRateFixedFee')}</legend>
@@ -193,25 +196,7 @@ function RatesForm({ settings }: { settings: RevenueSettings }) {
         </div>
       </form>
 
-      {settings.history.length > 1 && (
-        <section>
-          <h3 className="mb-2 text-sm font-semibold text-white">{t('revenueRatesHistory')}</h3>
-          <ul className="flex flex-col gap-1 text-xs text-brand-200">
-            {settings.history.map((entry) => (
-              <li key={entry.id}>
-                {formatDate(entry.createdAt, i18n.language)} · {entry.createdBy?.name || entry.createdBy?.email || '—'} ·{' '}
-                {t('revenueRatesHistoryLine', {
-                  artist: formatBps(entry.rates.artistShareBps, locale),
-                  fee: formatBps(entry.rates.cardFeeBps, locale),
-                  buyer: formatBps(entry.rates.buyerFeeShareBps, locale),
-                  agora: formatBps(entry.rates.agoraShareBps, locale),
-                  tax: formatBps(entry.rates.greenPiTaxBps, locale),
-                })}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {settings.history.length > 0 && <RevenueRatesHistory history={settings.history} />}
 
       {confirming && (
         <ConfirmModal

@@ -30,7 +30,7 @@ export default function RevenueCalculator() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-3xl text-sm text-brand-100">{t('revenueCalculatorIntro')}</p>
+      <p className="text-sm text-brand-100">{t('revenueCalculatorIntro')}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm font-medium text-brand-100">
           {t('revenuePrice')}
