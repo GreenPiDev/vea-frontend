@@ -22,6 +22,7 @@ const ArtistPanel = lazy(() => import("../components/panel/ArtistPanel"));
 const NewArtworkPage = lazy(() => import("../components/panel/NewArtworkPage"));
 const EditArtworkPage = lazy(() => import("../components/panel/EditArtworkPage"));
 const BuyerPanel = lazy(() => import("../components/panel/BuyerPanel"));
+const OrderDetailPage = lazy(() => import("../components/panel/orders/OrderDetailPage"));
 
 // Markalı LoadingScreen'in hızlı bağlantılarda tek karelik bir "çakma" gibi
 // görünmesini önler — gerçek bir gecikme eklemiyor, sadece gösterimi en az
@@ -110,6 +111,14 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
             path="organization/artists/:artistId"
             element={<OrgArtistDetailPage onBack={onBack} />}
           />
+          <Route
+            path="organization/sales/:orderId"
+            element={<OrderDetailPage side="seller" onBack={onBack} />}
+          />
+          <Route
+            path="organization/orders/:orderId"
+            element={<OrderDetailPage side="buyer" onBack={onBack} />}
+          />
           <Route path="organization/:section" element={<CuratorPanel onBack={onBack} />} />
           <Route path="*" element={<Navigate to="organization/exhibitions" replace />} />
         </Routes>
@@ -119,6 +128,8 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
         <Routes>
           <Route path="artist/artworks/new-artwork" element={<NewArtworkPage onBack={onBack} />} />
           <Route path="artist/artworks/edit/:artworkId" element={<EditArtworkPage onBack={onBack} />} />
+          <Route path="artist/sales/:orderId" element={<OrderDetailPage side="seller" onBack={onBack} />} />
+          <Route path="artist/orders/:orderId" element={<OrderDetailPage side="buyer" onBack={onBack} />} />
           <Route path="artist/:section" element={<ArtistPanel onBack={onBack} />} />
           <Route path="*" element={<Navigate to="artist/artworks" replace />} />
         </Routes>
@@ -130,6 +141,7 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
       // being forced into ArtistPanel's profile-creation form.
       return (
         <Routes>
+          <Route path="buyer/orders/:orderId" element={<OrderDetailPage side="buyer" onBack={onBack} />} />
           <Route path="buyer/:section" element={<BuyerPanel onBack={onBack} />} />
           <Route path="*" element={<Navigate to="buyer/my-offers" replace />} />
         </Routes>

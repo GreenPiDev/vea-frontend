@@ -60,6 +60,55 @@ function renderMessage(n: ApiNotification, t: (key: string, opts?: Record<string
     }
     case 'ARTWORK_FAVORITED':
       return t('notifArtworkFavorited', { artworkTitle: payload.artworkTitle });
+    case 'PURCHASE_COMPLETED':
+    case 'ARTWORK_PURCHASED': {
+      const amount = new Intl.NumberFormat(currentIntlLocale(), {
+        style: 'currency',
+        currency: String(payload.currency ?? 'TRY'),
+      }).format(Number(payload.amount ?? 0) / 100);
+      const key = n.type === 'PURCHASE_COMPLETED' ? 'notifPurchaseCompleted' : 'notifArtworkPurchased';
+      return t(key, { artworkTitle: payload.artworkTitle, amount });
+    }
+    case 'ORDER_SHIPPED':
+      return t('notifOrderShipped', {
+        artworkTitle: payload.artworkTitle,
+        carrier: payload.carrier,
+        trackingNumber: payload.trackingNumber,
+      });
+    case 'ORDER_DELIVERED':
+      return t(payload.auto ? 'notifOrderDeliveredAuto' : 'notifOrderDelivered', {
+        artworkTitle: payload.artworkTitle,
+      });
+    case 'TRANSFER_AWAITED': {
+      const amount = new Intl.NumberFormat(currentIntlLocale(), {
+        style: 'currency',
+        currency: String(payload.currency ?? 'TRY'),
+      }).format(Number(payload.amount ?? 0) / 100);
+      return t('notifTransferAwaited', { artworkTitle: payload.artworkTitle, amount, reference: payload.reference });
+    }
+    case 'TRANSFER_CANCELLED': {
+      const key =
+        payload.reason === 'expired'
+          ? 'notifTransferExpired'
+          : payload.reason === 'buyer'
+            ? 'notifTransferCancelledByBuyer'
+            : 'notifTransferCancelledByGallery';
+      return t(key, { artworkTitle: payload.artworkTitle });
+    }
+    case 'ARTIST_PAID': {
+      const amount = new Intl.NumberFormat(currentIntlLocale(), {
+        style: 'currency',
+        currency: String(payload.currency ?? 'TRY'),
+      }).format(Number(payload.amount ?? 0) / 100);
+      return t('notifArtistPaid', { artworkTitle: payload.artworkTitle, amount });
+    }
+    case 'ORDER_REFUNDED': {
+      const amount = new Intl.NumberFormat(currentIntlLocale(), {
+        style: 'currency',
+        currency: String(payload.currency ?? 'TRY'),
+      }).format(Number(payload.amount ?? 0) / 100);
+      return t('notifOrderRefunded', { artworkTitle: payload.artworkTitle, amount });
+    }
     default:
       return n.type;
   }

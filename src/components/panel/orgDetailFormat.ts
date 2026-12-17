@@ -23,6 +23,11 @@ export function formatDate(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale);
 }
 
+/** Date + hour:minute, for tables where several rows can share a day. */
+export function formatDateTime(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+}
+
 /** Total offers across every artwork of an artist (0 without a profile). */
 export function artistOfferCount(artist: ApiOrgOverviewArtist): number {
   return artist.artistProfile?.artworks.reduce((sum, artwork) => sum + artwork.offers.length, 0) ?? 0;

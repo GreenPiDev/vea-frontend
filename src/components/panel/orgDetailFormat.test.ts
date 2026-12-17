@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artistOfferCount, pendingOfferCount } from "./orgDetailFormat";
+import { artistOfferCount, formatDateTime, pendingOfferCount } from "./orgDetailFormat";
 import type { ApiOrgOverviewArtist, ApiOrgOverviewOffer } from "../../lib/api/domains/organizations";
 
 const offer = (status: ApiOrgOverviewOffer["status"]): ApiOrgOverviewOffer => ({
@@ -43,5 +43,20 @@ describe("organization detail offer counts", () => {
   it("is zero for an artist without a profile yet", () => {
     expect(artistOfferCount(artist(null))).toBe(0);
     expect(pendingOfferCount(artist(null))).toBe(0);
+  });
+});
+
+describe("formatDateTime", () => {
+  // Local-time constructor, so the expected hour holds in any test timezone.
+  const iso = new Date(2026, 11, 16, 14, 5).toISOString();
+
+  it("shows both the date and the hour:minute", () => {
+    const text = formatDateTime(iso, "tr");
+    expect(text).toContain("16.12.2026");
+    expect(text).toContain("14:05");
+  });
+
+  it("follows the given locale", () => {
+    expect(formatDateTime(iso, "en")).toMatch(/12\/16\/26.*2:05/);
   });
 });

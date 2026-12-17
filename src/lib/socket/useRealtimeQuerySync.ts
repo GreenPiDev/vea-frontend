@@ -62,6 +62,21 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
       // org-wide artwork list ([Paths.Artworks] prefix covers
       // /artworks/organization).
       ARTWORK_FAVORITED: [[Paths.ArtworksMine], [Paths.Artworks, 'organization']],
+      // Direct purchase ("Hemen Al") confirmed: the buyer's own list (and an
+      // open /payment/result page — ['/offers', id]) and the seller/admin
+      // offer lists. The artwork reads as sold everywhere via the
+      // exhibition:artworkSold broadcast, not through here.
+      PURCHASE_COMPLETED: [[Paths.Orders], ['/offers']],
+      ARTWORK_PURCHASED: [[Paths.Orders]],
+      // Order steps (src/orders/): shipped / refunded reach the buyer,
+      // delivered the artist + gallery admins — every order list refetches.
+      ORDER_SHIPPED: [[Paths.Orders]],
+      ORDER_DELIVERED: [[Paths.Orders]],
+      ORDER_REFUNDED: [[Paths.Orders]],
+      // Bank transfers awaited / dropped, and the artist's payout recorded.
+      TRANSFER_AWAITED: [[Paths.Orders]],
+      TRANSFER_CANCELLED: [[Paths.Orders]],
+      ARTIST_PAID: [[Paths.Orders]],
     },
   },
 ];

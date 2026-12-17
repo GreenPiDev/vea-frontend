@@ -36,6 +36,29 @@ describe('resolveInvalidationKeys', () => {
     expect(keys).not.toContainEqual([Paths.OffersMineSelling]);
   });
 
+  it('refreshes the order lists and an open result page on PURCHASE_COMPLETED', () => {
+    const keys = resolveInvalidationKeys(notificationEntry, { type: 'PURCHASE_COMPLETED' });
+    expect(keys).toContainEqual([Paths.Orders]);
+    expect(keys).toContainEqual(['/offers']);
+    expect(keys).not.toContainEqual([Paths.OffersMineSelling]);
+  });
+
+  it.each([
+    'ARTWORK_PURCHASED',
+    'ORDER_SHIPPED',
+    'ORDER_DELIVERED',
+    'ORDER_REFUNDED',
+    'TRANSFER_AWAITED',
+    'TRANSFER_CANCELLED',
+    'ARTIST_PAID',
+  ])(
+    'refreshes the order lists on %s',
+    (type) => {
+      const keys = resolveInvalidationKeys(notificationEntry, { type });
+      expect(keys).toContainEqual([Paths.Orders]);
+    },
+  );
+
   it('does not refetch offer lists for unrelated notification types', () => {
     const keys = resolveInvalidationKeys(notificationEntry, { type: 'ARTWORK_REMOVAL_REQUESTED' });
     expect(keys).not.toContainEqual([Paths.OffersMineSelling]);
