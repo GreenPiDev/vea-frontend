@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useMySales, useOrganizationSales, type ApiSellerOrder } from '../../../lib/api/domains/orders';
 import { useAuth } from '../../../lib/auth/AuthContext';
-import { orderStage, payoutStage } from '../../../lib/orderDisplay';
+import { canShip, orderStage, payoutStage } from '../../../lib/orderDisplay';
 import { formatDateTime } from '../orgDetailFormat';
 import { orderDetailPath } from '../../../lib/orderRoutes';
+import { TruckIcon } from '../../layout/icons';
+import Tooltip from '../../layout/Tooltip';
 import GenericTable, { type GenericTableColumn } from '../../common/GenericTable';
 import { orderArtworkColumn, orderCommonColumns } from './orderColumns';
 import ShipByCountdown from './ShipByCountdown';
+import ShipOrderModal from './ShipOrderModal';
 
 // Rows that wait on the gallery: a transfer to confirm, an order to ship.
 const ROW_TINT: Partial<Record<ReturnType<typeof orderStage>, string>> = {
@@ -18,7 +22,8 @@ const ROW_TINT: Partial<Record<ReturnType<typeof orderStage>, string>> = {
 /**
  * "Satışlarım" (artist, own works) / "Satışlar" (gallery admin, every artist
  * of the gallery). Orders still to ship are tinted; a row opens the detail
- * page, where shipping and (gallery admin) refunds happen.
+ * page (shipping and, gallery admin, refunds). Shipping is also offered
+ * straight from the row's actions column.
  */
 export default function SalesList({ scope }: { scope: 'artist' | 'organization' }) {
   const { t, i18n } = useTranslation();
@@ -29,6 +34,7 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
   const artistSales = useMySales(scope === 'artist');
   const orgSales = useOrganizationSales(scope === 'organization');
   const { data: orders, isLoading } = scope === 'artist' ? artistSales : orgSales;
+  const [shippingOrder, setShippingOrder] = useState<ApiSellerOrder | null>(null);
 
   const buyerColumn: GenericTableColumn<ApiSellerOrder> = {
     key: 'buyer',
@@ -77,15 +83,49 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
     },
   };
 
+  const actionsColumn: GenericTableColumn<ApiSellerOrder> = {
+    key: 'actions',
+    header: t('orderColActions'),
+    render: (order) => {
+      if (!canShip(order)) return <span className="text-xs text-brand-400">—</span>;
+      const label = t(order.status === 'SHIPPED' ? 'orderShipEditTitle' : 'orderShipTitle');
+      return (
+        <Tooltip label={label} placement="top" align="end">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShippingOrder(order);
+            }}
+            aria-label={label}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-brand-300 bg-white text-brand-700 transition-colors hover:bg-brand-100 hover:text-brand-900"
+          >
+            <TruckIcon className="h-4 w-4" />
+          </button>
+        </Tooltip>
+      );
+    },
+  };
+
   return (
-    <GenericTable<ApiSellerOrder>
-      columns={[orderArtworkColumn(t), buyerColumn, ...orderCommonColumns(t, i18n.language, 'seller'), shipByColumn, payoutColumn]}
-      data={orders}
-      getRowKey={(order) => order.id}
-      isLoading={isLoading}
-      emptyMessage={t('salesEmpty')}
-      onRowClick={(order) => navigate(orderDetailPath(user?.role, 'seller', order.id))}
-      getRowClassName={(order) => ROW_TINT[orderStage(order)] ?? ''}
-    />
+    <>
+      <GenericTable<ApiSellerOrder>
+        columns={[
+          orderArtworkColumn(t),
+          buyerColumn,
+          ...orderCommonColumns(t, i18n.language, 'seller'),
+          shipByColumn,
+          payoutColumn,
+          actionsColumn,
+        ]}
+        data={orders}
+        getRowKey={(order) => order.id}
+        isLoading={isLoading}
+        emptyMessage={t('salesEmpty')}
+        onRowClick={(order) => navigate(orderDetailPath(user?.role, 'seller', order.id))}
+        getRowClassName={(order) => ROW_TINT[orderStage(order)] ?? ''}
+      />
+      {shippingOrder && <ShipOrderModal order={shippingOrder} onClose={() => setShippingOrder(null)} />}
+    </>
   );
 }

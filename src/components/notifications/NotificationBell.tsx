@@ -1,6 +1,7 @@
 import { currentIntlLocale } from '../../lib/i18n';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -8,7 +9,12 @@ import {
   useUnreadNotificationCount,
   type ApiNotification,
 } from '../../lib/api/domains/notifications';
+import { useMySales, useOrganizationSales } from '../../lib/api/domains/orders';
+import { useAuth } from '../../lib/auth/AuthContext';
+import { orderStage } from '../../lib/orderDisplay';
+import { orderDetailPath, salesPath } from '../../lib/orderRoutes';
 import { BellIcon } from '../layout/icons';
+import ShipReminder from './ShipReminder';
 
 // Renders a notification's message from its (type, payload) — the backend
 // never stores a pre-rendered string (see Notification model's comment),
@@ -132,6 +138,34 @@ export default function NotificationBell({ atTop }: NotificationBellProps) {
 
   const count = unreadCount?.count ?? 0;
 
+  // A "sold" notification leads the seller to the sale (that's where it's
+  // shipped from). The ship-by reminder comes from the live order, not the
+  // notification, so it disappears once the order is on its way.
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const role = user?.role;
+  const artistSales = useMySales(open && role === 'SELLER');
+  const orgSales = useOrganizationSales(open && role === 'GALLERY_ADMIN');
+  const sales = role === 'SELLER' ? artistSales.data : orgSales.data;
+
+  const soldOrderId = (n: ApiNotification) =>
+    n.type === 'ARTWORK_PURCHASED' && salesPath(role) && typeof n.payload.offerId === 'string'
+      ? n.payload.offerId
+      : null;
+
+  const shipBy = (n: ApiNotification) => {
+    const order = sales?.find((o) => o.id === soldOrderId(n));
+    return order && orderStage(order) === 'toShip' ? order.shipBy : null;
+  };
+
+  const handleClick = (n: ApiNotification) => {
+    if (!n.readAt) markRead.mutate(n.id);
+    const orderId = soldOrderId(n);
+    if (!orderId) return;
+    setOpen(false);
+    navigate(orderDetailPath(role, 'seller', orderId));
+  };
+
   return (
     <div className="relative">
       <button
@@ -173,18 +207,22 @@ export default function NotificationBell({ atTop }: NotificationBellProps) {
                 <p className="px-4 py-6 text-center text-sm text-brand-600">{t('notificationsEmpty')}</p>
               )}
               <ul>
-                {notifications?.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      onClick={() => !n.readAt && markRead.mutate(n.id)}
-                      className={`block w-full px-4 py-3 text-left text-sm ${
-                        n.readAt ? 'text-brand-600' : 'bg-brand-50 font-medium text-brand-900'
-                      } hover:bg-brand-100`}
-                    >
-                      {renderMessage(n, t)}
-                    </button>
-                  </li>
-                ))}
+                {notifications?.map((n) => {
+                  const deadline = shipBy(n);
+                  return (
+                    <li key={n.id}>
+                      <button
+                        onClick={() => handleClick(n)}
+                        className={`block w-full px-4 py-3 text-left text-sm ${
+                          n.readAt ? 'text-brand-600' : 'bg-brand-50 font-medium text-brand-900'
+                        } hover:bg-brand-100`}
+                      >
+                        {renderMessage(n, t)}
+                        {deadline && <ShipReminder shipBy={deadline} />}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>

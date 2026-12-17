@@ -6,8 +6,8 @@ import { formatAmount } from '../offerDisplay';
 import { formatDateTime } from '../orgDetailFormat';
 
 // Columns shared by the order tables ("Siparişlerim", "Satışlarım",
-// "Satışlar"). Rows open the order's detail page; there are no actions in
-// the table itself — they live on the detail page.
+// "Satışlar"). Rows open the order's detail page, where the actions live
+// (the sales tables add a quick "ship" action of their own).
 
 export function orderArtworkColumn<T extends ApiOrder>(t: TFunction): GenericTableColumn<T> {
   return {

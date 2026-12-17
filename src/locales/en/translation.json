@@ -1051,5 +1051,10 @@
   "shipByLeft": "{{clock}} left",
   "shipByOverdueDays": "{{days}}d {{clock}} overdue",
   "shipByOverdue": "{{clock}} overdue",
-  "shipByDeadline": "Due: {{date}}"
+  "shipByDeadline": "Due: {{date}}",
+  "orderColActions": "Actions",
+  "notifShipLeftDays": "Please ship it: {{days}}d {{hours}}h left (by {{date}})",
+  "notifShipLeftHours": "Please ship it: {{hours}}h {{minutes}}m left (by {{date}})",
+  "notifShipOverdueDays": "Shipping is {{days}}d {{hours}}h overdue, please ship it now",
+  "notifShipOverdueHours": "Shipping is {{hours}}h {{minutes}}m overdue, please ship it now"
 }

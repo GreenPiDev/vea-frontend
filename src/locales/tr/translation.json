@@ -1049,5 +1049,10 @@
   "shipByLeft": "{{clock}} kaldı",
   "shipByOverdueDays": "{{days}} gün {{clock}} gecikti",
   "shipByOverdue": "{{clock}} gecikti",
-  "shipByDeadline": "Son: {{date}}"
+  "shipByDeadline": "Son: {{date}}",
+  "orderColActions": "İşlemler",
+  "notifShipLeftDays": "Kargoya vermeniz gerekiyor: {{days}} gün {{hours}} saat kaldı (son: {{date}})",
+  "notifShipLeftHours": "Kargoya vermeniz gerekiyor: {{hours}} saat {{minutes}} dakika kaldı (son: {{date}})",
+  "notifShipOverdueDays": "Kargoya verme süresi {{days}} gün {{hours}} saat geçti, hemen kargoya verin",
+  "notifShipOverdueHours": "Kargoya verme süresi {{hours}} saat {{minutes}} dakika geçti, hemen kargoya verin"
 }
