@@ -414,3 +414,12 @@ export function BankIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function BanIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6l12.8 12.8" />
+    </svg>
+  );
+}

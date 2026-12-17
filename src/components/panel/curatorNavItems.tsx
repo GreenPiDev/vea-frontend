@@ -25,6 +25,7 @@ export function useCuratorNavItems(): PanelNavItem[] {
     { id: 'exhibitions', label: t('exhibitionListTitle'), icon: <GalleryIcon /> },
     { id: 'exhibition-templates', label: t('exhibitionTemplatesTitle'), icon: <TemplateIcon /> },
     { id: 'artists', label: t('curatorArtistsTitle'), icon: <PeopleIcon /> },
+    { id: 'customers', label: t('customersTitle'), icon: <PeopleIcon /> },
     { id: 'sales', label: t('orgSalesTitle'), icon: <TruckIcon /> },
     { id: 'offers', label: t('orgOffersTitle'), icon: <ArtworkIcon /> },
     { id: 'orders', label: t('myOrdersTitle'), icon: <PackageIcon /> },

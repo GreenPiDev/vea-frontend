@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import OrganizationList from './OrganizationList';
+import AllUsersList from './users/AllUsersList';
 import PanelLayout from '../layout/PanelLayout';
 import { useSuperAdminNavItems } from './superAdminNavItems';
 
 interface SuperAdminPanelProps {
   onBack: () => void;
+  section?: 'organizations' | 'users';
 }
 
 // Platform-vendor screen (SUPERADMIN role only): create Organizations and
@@ -12,11 +15,11 @@ interface SuperAdminPanelProps {
 // accounts at the same firm share one CuratorPanel exhibition pool (see
 // vea-api's Exhibition.organizationId).
 // OrganizationList.tsx rows open the organization's detail page
-// (OrganizationDetailPage.tsx). Mounted
-// at the single fixed route /dashboard/admin/organizations (see
-// Dashboard.tsx) since this panel has only one section.
-export default function SuperAdminPanel({ onBack }: SuperAdminPanelProps) {
+// (OrganizationDetailPage.tsx). The second section lists every user. Routes:
+// /dashboard/admin/{organizations,users} (see Dashboard.tsx).
+export default function SuperAdminPanel({ onBack, section = 'organizations' }: SuperAdminPanelProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const navItems = useSuperAdminNavItems();
 
@@ -24,12 +27,18 @@ export default function SuperAdminPanel({ onBack }: SuperAdminPanelProps) {
     <PanelLayout
       title={t('orgPanelTitle')}
       navItems={navItems}
-      activeSectionId="organizations"
-      onSelectSection={() => {}}
+      activeSectionId={section}
+      onSelectSection={(id) => navigate(`/dashboard/admin/${id}`)}
       onBack={onBack}
       fullWidth
     >
-      <OrganizationList />
+      {section === 'organizations' && <OrganizationList />}
+      {section === 'users' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('usersTitle')}</h2>
+          <AllUsersList />
+        </div>
+      )}
     </PanelLayout>
   );
 }

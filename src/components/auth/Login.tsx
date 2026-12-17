@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRequestCode, useVerifyCode } from '../../lib/api/domains/auth';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { ApiError } from '../../lib/api/client';
 
 type Step = 'email' | 'code';
 
@@ -66,6 +67,16 @@ export default function Login({ onSuccess, autoFocusEmail = true }: LoginProps) 
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-md border border-brand-300 bg-white px-3 py-2 text-sm text-brand-900 outline-none focus:border-brand-500"
           />
+          {/* This mutation shows no toast, so its errors are shown here. */}
+          {requestCode.error && (
+            <p role="alert" className="text-xs text-red-600">
+              {t(
+                requestCode.error instanceof ApiError && requestCode.error.status === 403
+                  ? 'authAccountDeactivated'
+                  : 'authRequestCodeError',
+              )}
+            </p>
+          )}
           <button
             type="submit"
             disabled={requestCode.isPending}

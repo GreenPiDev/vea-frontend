@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import ExhibitionList from './ExhibitionList';
 import ExhibitionTemplateList from './ExhibitionTemplateList';
 import OrgArtistList from './OrgArtistList';
+import CustomerList from './users/CustomerList';
 import OrgOfferTable from './OrgOfferTable';
 import ExhibitionStatsList from './ExhibitionStatsList';
 import RemovalRequestTable from './RemovalRequestTable';
@@ -23,6 +24,7 @@ type Section =
   | 'exhibitions'
   | 'exhibition-templates'
   | 'artists'
+  | 'customers'
   | 'sales'
   | 'offers'
   | 'orders'
@@ -37,6 +39,7 @@ const SECTIONS: Section[] = [
   'exhibitions',
   'exhibition-templates',
   'artists',
+  'customers',
   'sales',
   'offers',
   'orders',
@@ -79,6 +82,7 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'exhibitions' ||
         section === 'exhibition-templates' ||
         section === 'artists' ||
+        section === 'customers' ||
         section === 'offers' ||
         section === 'sales' ||
         section === 'orders' ||
@@ -138,6 +142,13 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
       )}
 
       {section === 'artists' && <OrgArtistList />}
+
+      {section === 'customers' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('customersTitle')}</h2>
+          <CustomerList />
+        </div>
+      )}
 
       {section === 'favorites' && (
         <div className="flex flex-col gap-4">

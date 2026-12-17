@@ -25,6 +25,9 @@ export const Paths = {
 
   Organizations: '/organizations',
 
+  Users: '/users',
+  Customers: '/users/customers',
+
   Notifications: '/notifications',
 
   Orders: '/orders',

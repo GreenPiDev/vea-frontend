@@ -59,7 +59,7 @@ export default function OrganizationDetailPage({ onBack }: OrganizationDetailPag
       title={t('orgPanelTitle')}
       navItems={navItems}
       activeSectionId="organizations"
-      onSelectSection={() => navigate(LIST_PATH)}
+      onSelectSection={(id) => navigate(`/dashboard/admin/${id}`)}
       onBack={onBack}
       fullWidth
     >
