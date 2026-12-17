@@ -5,22 +5,26 @@
 // informal field (see setArtistDecision's comment) that never touches that
 // state machine.
 import { useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import { Paths } from '../paths';
 import { patch, post } from '../client';
-import { useApiGetList } from '../factory';
+import { useApiGet, useApiGetList } from '../factory';
 import type { ApiArtwork } from './artworks';
 
 export type OfferStatus =
   | 'PENDING'
   | 'ACCEPTED'
   | 'PAYMENT_HELD'
+  | 'SHIPPED'
   | 'DELIVERED'
   | 'RELEASED'
   | 'REJECTED'
   | 'CANCELLED';
 
 export type ArtistDecision = 'APPROVED' | 'REJECTED';
+
+/** OFFER: a negotiated bid. BUY_NOW: a direct purchase at the list price ("Hemen Al") — see domains/checkout.ts. */
+export type OfferKind = 'OFFER' | 'BUY_NOW';
 
 export interface ApiOffer {
   id: string;
@@ -33,10 +37,18 @@ export interface ApiOffer {
   artistDecision: ArtistDecision | null;
   commissionAmount: number | null;
   commissionTaxAmount: number | null;
+  /** Purchases by card: the buyer's share of the card fee, charged on top of `amount` (absent/0 otherwise). */
+  buyerFeeAmount?: number | null;
   createdAt: string;
   respondedAt: string | null;
   /** Set when the same buyer replaced this offer with a newer one while it was undecided (status is CANCELLED then). */
   supersededAt?: string | null;
+  /** BUY_NOW is created ACCEPTED (the artwork is reserved while the buyer pays), PAYMENT_HELD once paid. */
+  kind?: OfferKind;
+  /** BUY_NOW only: the reservation is released after this unless the payment is confirmed. */
+  paymentDeadline?: string | null;
+  /** Purchases: the artwork's shippingDays when it was bought — the seller hands it to the carrier within this many business days of the payment. Null on bids. */
+  shippingDays?: number | null;
   /** Present on GET /offers/mine/buying, /offers/mine/selling, and /offers/organization — the backend embeds it so a list can show a title/price without a second round-trip per offer. */
   artwork?: ApiArtwork;
   /** Present on GET /offers/organization (admin, org-wide) and on /offers/mine/selling (name/email only — shown in the artist's approve/reject confirmation modal). */
@@ -109,14 +121,15 @@ export function useMyOffersAsBuyer(options?: { enabled?: boolean }) {
 }
 
 /**
- * The buyer's live offer on one artwork: the newest one that wasn't cancelled
- * (a cancelled/superseded one is history). Null if they have none.
+ * The buyer's live offer (bid) on one artwork: the newest one that wasn't
+ * cancelled (a cancelled/superseded one is history). Direct purchases
+ * (BUY_NOW) aren't bids and never count. Null if they have none.
  */
 export function pickCurrentOffer(offers: ApiOffer[] | undefined, artworkId: string | undefined): ApiOffer | null {
   if (!offers || !artworkId) return null;
   let current: ApiOffer | null = null;
   for (const offer of offers) {
-    if (offer.artworkId !== artworkId || offer.status === 'CANCELLED') continue;
+    if (offer.artworkId !== artworkId || offer.status === 'CANCELLED' || offer.kind === 'BUY_NOW') continue;
     if (!current || offer.createdAt > current.createdAt) current = offer;
   }
   return current;
@@ -143,5 +156,18 @@ export function useSetArtistDecision() {
       void queryClient.invalidateQueries({ queryKey: [Paths.OffersMineSelling] });
     },
     meta: { successKey: 'toastOfferDecisionSuccess', errorKey: 'toastOfferDecisionError' },
+  });
+}
+
+/**
+ * One offer the user is party to (GET /offers/:id). `refetchInterval` lets
+ * the payment result page poll while a purchase is still being confirmed.
+ */
+export function useOffer(offerId: string | null, options?: { refetchInterval?: UseQueryOptions<ApiOffer>['refetchInterval'] }) {
+  return useApiGet<ApiOffer>(`/offers/${offerId}`, ['/offers', offerId], {
+    enabled: !!offerId,
+    staleTime: 0,
+    retry: false,
+    refetchInterval: options?.refetchInterval,
   });
 }

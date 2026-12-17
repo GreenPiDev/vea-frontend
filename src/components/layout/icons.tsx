@@ -370,3 +370,47 @@ export function OfferMadeIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+// A parcel — the buyer's orders.
+export function PackageIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+      <path d="M3 8l9 5 9-5" />
+      <path d="M12 13v8" />
+    </svg>
+  );
+}
+
+// A delivery truck — sales to ship.
+export function TruckIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M1 4h14v12H1z" />
+      <path d="M15 8h4l3 3v5h-7z" />
+      <circle cx="6" cy="18.5" r="2" />
+      <circle cx="18" cy="18.5" r="2" />
+    </svg>
+  );
+}
+
+// A bank building — the gallery's bank accounts.
+export function RevenueIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M12 3v9l7.8 4.5" />
+      <path d="M21 12a9 9 0 1 1-9-9" />
+      <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+    </svg>
+  );
+}
+
+export function BankIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M3 10l9-6 9 6" />
+      <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" />
+      <path d="M3 21h18" />
+    </svg>
+  );
+}

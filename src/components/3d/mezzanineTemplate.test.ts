@@ -131,6 +131,7 @@ function makeArtwork(id: string): ApiArtwork {
     category: "PAINTING",
     priceAmount: 1,
     maxDiscountPercent: null,
+    shippingDays: 3,
     currency: "TRY",
     imageUrl: "https://example.com/a.jpg",
     model3dUrl: null,

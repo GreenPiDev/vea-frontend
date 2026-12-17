@@ -43,6 +43,7 @@ async function request<T>(method: string, { path, payload }: RequestOptions): Pr
 export const get = <T>(opts: RequestOptions) => request<T>('GET', opts);
 export const post = <T>(opts: RequestOptions) => request<T>('POST', opts);
 export const patch = <T>(opts: RequestOptions) => request<T>('PATCH', opts);
+export const put = <T>(opts: RequestOptions) => request<T>('PUT', opts);
 export const remove = <T>(opts: RequestOptions) => request<T>('DELETE', opts);
 
 // Multipart upload (Cloudinary artwork images etc.) — no Content-Type header

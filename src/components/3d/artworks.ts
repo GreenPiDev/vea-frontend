@@ -46,6 +46,8 @@ export interface Artwork {
   currency?: string;
   /** Mirrors ApiArtwork.maxDiscountPercent — ArtworkDetailCard.tsx uses this + priceAmount to disable the offer button and warn below the artist's set floor. Backend also enforces this independently (OffersService.create). */
   maxDiscountPercent?: number | null;
+  /** Mirrors ApiArtwork.shippingDays — shown on ArtworkDetailCard ("en geç X iş günü içinde kargoda"). */
+  shippingDays?: number;
   status?: "DRAFT" | "LISTED" | "IN_EXHIBITION" | "SOLD" | "ARCHIVED";
   /** The artist's User.id (ArtistProfile.userId) — lets the UI proactively hide the offer form on the viewer's own artwork instead of only relying on the backend's 403. */
   sellerId?: string;

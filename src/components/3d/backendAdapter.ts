@@ -157,6 +157,7 @@ function toRenderableArtwork(
     priceAmount: artwork.priceAmount,
     currency: artwork.currency,
     maxDiscountPercent: artwork.maxDiscountPercent,
+    shippingDays: artwork.shippingDays,
     status: artwork.status,
     sellerId: artwork.artistProfile?.userId,
     hasApprovedOffer: artwork.hasApprovedOffer,

@@ -783,5 +783,14 @@
   "toastOfferUpdateSuccess": "Your offer was updated",
   "toastOfferUpdateError": "The offer couldn't be updated",
   "toastOfferCancelSuccess": "Your offer was cancelled",
-  "toastOfferCancelError": "The offer couldn't be cancelled"
+  "toastOfferCancelError": "The offer couldn't be cancelled",
+
+  "offerStatusBuyNowAwaitingPayment": "Purchase · awaiting payment",
+  "offerStatusBuyNowPaid": "Purchase · paid",
+  "offerStatusBuyNowNotCompleted": "Purchase · payment not completed",
+  "offerStatusShipped": "Shipped",
+
+  "artworkFormShippingDays": "Maximum Time to Ship (business days)",
+  "artworkFormShippingDaysHint": "How many business days at most after payment the artwork will be handed to the carrier",
+  "artworkFormShippingDaysError": "Time to ship must be a whole number between {{min}} and {{max}} business days"
 }

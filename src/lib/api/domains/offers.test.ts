@@ -31,6 +31,14 @@ describe('pickCurrentOffer', () => {
     expect(pickCurrentOffer(offers, 'a1')).toBeNull();
   });
 
+  it('ignores direct purchases (BUY_NOW) — they are not bids', () => {
+    const offers = [
+      offer({ id: 'bid', createdAt: '2026-12-15T10:00:00.000Z' }),
+      offer({ id: 'buy', kind: 'BUY_NOW', status: 'ACCEPTED', createdAt: '2026-12-16T10:00:00.000Z' }),
+    ];
+    expect(pickCurrentOffer(offers, 'a1')?.id).toBe('bid');
+  });
+
   it('picks the newest live offer', () => {
     const offers = [
       offer({ id: 'old', status: 'CANCELLED', createdAt: '2026-12-15T09:00:00.000Z' }),
@@ -46,6 +54,19 @@ describe('offerStatusKey', () => {
     expect(offerStatusKey({ status: 'CANCELLED', supersededAt: '2026-12-15T11:00:00.000Z' })).toBe('offerStatusSuperseded');
     expect(offerStatusKey({ status: 'CANCELLED', supersededAt: null })).toBe('offerStatusCancelled');
     expect(offerStatusKey({ status: 'PENDING' })).toBe('offerStatusPending');
+  });
+});
+
+describe('offerStatusKey for direct purchases', () => {
+  it('uses purchase wording where a purchase is not a bid', () => {
+    expect(offerStatusKey(offer({ kind: 'BUY_NOW', status: 'ACCEPTED' }))).toBe('offerStatusBuyNowAwaitingPayment');
+    expect(offerStatusKey(offer({ kind: 'BUY_NOW', status: 'PAYMENT_HELD' }))).toBe('offerStatusBuyNowPaid');
+    expect(offerStatusKey(offer({ kind: 'BUY_NOW', status: 'CANCELLED' }))).toBe('offerStatusBuyNowNotCompleted');
+    expect(offerStatusKey(offer({ kind: 'BUY_NOW', status: 'DELIVERED' }))).toBe('offerStatusDelivered');
+  });
+
+  it('leaves bids unchanged', () => {
+    expect(offerStatusKey(offer({ kind: 'OFFER', status: 'ACCEPTED' }))).toBe('offerStatusAccepted');
   });
 });
 

@@ -12,6 +12,12 @@ import {
 import { useMyArtistProfile } from '../../lib/api/domains/artistProfiles';
 import { ApiError } from '../../lib/api/client';
 import { isValidDiscountInput, MAX_DISCOUNT_PERCENT } from '../../lib/artworkDiscount';
+import {
+  DEFAULT_SHIPPING_DAYS,
+  isValidShippingDaysInput,
+  MAX_SHIPPING_DAYS,
+  MIN_SHIPPING_DAYS,
+} from '../../lib/shippingDays';
 import LoadingScreen from '../common/LoadingScreen';
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -65,6 +71,7 @@ export default function ArtworkForm({ editing, onDone }: ArtworkFormProps) {
   const [maxDiscountPercent, setMaxDiscountPercent] = useState(
     editing?.maxDiscountPercent != null ? String(editing.maxDiscountPercent) : ''
   );
+  const [shippingDays, setShippingDays] = useState(String(editing?.shippingDays ?? DEFAULT_SHIPPING_DAYS));
   const [category, setCategory] = useState<ArtworkCategory>(editing?.category ?? 'PAINTING');
   const [priceAmount, setPriceAmount] = useState(editing ? String(editing.priceAmount / 100) : '');
   const [currency, setCurrency] = useState<SupportedCurrency>((editing?.currency as SupportedCurrency) ?? 'TRY');
@@ -122,6 +129,11 @@ export default function ArtworkForm({ editing, onDone }: ArtworkFormProps) {
       return;
     }
 
+    if (!isValidShippingDaysInput(shippingDays)) {
+      setError(t('artworkFormShippingDaysError', { min: MIN_SHIPPING_DAYS, max: MAX_SHIPPING_DAYS }));
+      return;
+    }
+
     let finalImageUrl = imageUrl;
     if (imageFile) {
       try {
@@ -156,6 +168,7 @@ export default function ArtworkForm({ editing, onDone }: ArtworkFormProps) {
       orientation,
       framed,
       maxDiscountPercent: maxDiscountPercent ? Number(maxDiscountPercent) : undefined,
+      shippingDays: Number(shippingDays),
       category,
       priceAmount: Math.round(Number(priceAmount) * 100),
       currency,
@@ -176,6 +189,7 @@ export default function ArtworkForm({ editing, onDone }: ArtworkFormProps) {
   const priceMajor = Number(priceAmount);
   const discountPct = Number(maxDiscountPercent);
   const discountValid = isValidDiscountInput(maxDiscountPercent);
+  const shippingDaysValid = isValidShippingDaysInput(shippingDays);
   const minOfferLabel =
     discountValid && maxDiscountPercent && priceAmount && !Number.isNaN(priceMajor) && !Number.isNaN(discountPct)
       ? new Intl.NumberFormat(currentIntlLocale(), { style: 'currency', currency }).format(
@@ -366,6 +380,30 @@ export default function ArtworkForm({ editing, onDone }: ArtworkFormProps) {
           <span className="text-xs text-red-600">{t('artworkFormMaxDiscountError', { max: MAX_DISCOUNT_PERCENT })}</span>
         )}
         {minOfferLabel && <span className="text-xs text-brand-600">{t('artworkFormMinOfferHint', { amount: minOfferLabel })}</span>}
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm text-brand-800">
+        {t('artworkFormShippingDays')}
+        <input
+          type="number"
+          required
+          min={MIN_SHIPPING_DAYS}
+          max={MAX_SHIPPING_DAYS}
+          step={1}
+          value={shippingDays}
+          onChange={(e) => setShippingDays(e.target.value)}
+          aria-invalid={!shippingDaysValid}
+          className={`w-40 rounded-md border bg-white px-3 py-2 text-sm text-brand-900 outline-none ${
+            shippingDaysValid ? 'border-brand-300 focus:border-brand-500' : 'border-red-500 focus:border-red-600'
+          }`}
+        />
+        {shippingDaysValid ? (
+          <span className="text-xs text-brand-600">{t('artworkFormShippingDaysHint')}</span>
+        ) : (
+          <span className="text-xs text-red-600">
+            {t('artworkFormShippingDaysError', { min: MIN_SHIPPING_DAYS, max: MAX_SHIPPING_DAYS })}
+          </span>
+        )}
       </label>
 
       <label className="flex flex-col gap-1 text-sm text-brand-800">

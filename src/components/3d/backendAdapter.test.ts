@@ -26,6 +26,7 @@ function makeArtwork(overrides: Partial<ApiArtwork> = {}): ApiArtwork {
     category: "PAINTING",
     priceAmount: 100000,
     maxDiscountPercent: null,
+    shippingDays: 3,
     currency: "TRY",
     imageUrl: "https://example.com/painting.jpg",
     model3dUrl: null,

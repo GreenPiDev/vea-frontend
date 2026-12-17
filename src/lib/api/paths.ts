@@ -27,6 +27,10 @@ export const Paths = {
 
   Notifications: '/notifications',
 
+  Orders: '/orders',
+  BankAccountsMine: '/bank-accounts/mine',
+  Revenue: '/revenue',
+
   OffersMineBuying: '/offers/mine/buying',
   OffersMineSelling: '/offers/mine/selling',
 

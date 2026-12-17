@@ -59,8 +59,11 @@ export default function BuyerOfferTable() {
             </>
           );
         }
-        // A cancelled/superseded offer never reaches the artist's decision.
-        if (offer.status === 'CANCELLED') return <span className="text-xs text-brand-500">—</span>;
+        // A cancelled/superseded offer never reaches the artist's decision, and
+        // a direct purchase (BUY_NOW) has none — it was bought at the list price.
+        if (offer.status === 'CANCELLED' || offer.kind === 'BUY_NOW') {
+          return <span className="text-xs text-brand-500">—</span>;
+        }
         return <span className="text-xs text-brand-500">{t('buyerOfferDecisionPending')}</span>;
       },
     },

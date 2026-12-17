@@ -6,7 +6,7 @@ import type { ApiArtistDetailArtwork, ApiArtistDetailOffer } from '../../lib/api
 // is computed client-side from the single getArtistDetail payload.
 
 /** Offers whose sale has been accepted and is somewhere in the payment flow. */
-const IN_PROGRESS_STATUSES: ReadonlySet<OfferStatus> = new Set(['ACCEPTED', 'PAYMENT_HELD', 'DELIVERED']);
+const IN_PROGRESS_STATUSES: ReadonlySet<OfferStatus> = new Set(['ACCEPTED', 'PAYMENT_HELD', 'SHIPPED', 'DELIVERED']);
 
 export interface ArtworkOfferStats {
   count: number;

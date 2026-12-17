@@ -781,5 +781,14 @@
   "toastOfferUpdateSuccess": "Teklifiniz güncellendi",
   "toastOfferUpdateError": "Teklif güncellenemedi",
   "toastOfferCancelSuccess": "Teklifiniz iptal edildi",
-  "toastOfferCancelError": "Teklif iptal edilemedi"
+  "toastOfferCancelError": "Teklif iptal edilemedi",
+
+  "offerStatusBuyNowAwaitingPayment": "Satın alma · ödeme bekleniyor",
+  "offerStatusBuyNowPaid": "Satın alma · ödendi",
+  "offerStatusBuyNowNotCompleted": "Satın alma · ödeme tamamlanmadı",
+  "offerStatusShipped": "Kargoda",
+
+  "artworkFormShippingDays": "Maksimum Kargoya Verilme Süresi (iş günü)",
+  "artworkFormShippingDaysHint": "Ödeme alındıktan sonra eserin en geç kaç iş günü içinde kargoya verileceği",
+  "artworkFormShippingDaysError": "Kargoya verilme süresi {{min}} ile {{max}} iş günü arasında bir tam sayı olmalı"
 }

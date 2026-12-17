@@ -42,6 +42,8 @@ export interface ApiArtwork {
   priceAmount: number;
   /** Whole-percent cap (0-100) on how far a buyer's offer may undercut priceAmount, artist-set per artwork. Null = no floor. Enforced by the backend (OffersService.create), not just a frontend hint — ArtworkDetailCard.tsx's disabled-button/warning is a UX convenience on top of that. */
   maxDiscountPercent: number | null;
+  /** Most business days the seller takes to hand the work to the carrier once paid (vea-api default 3). Copied onto the order when bought. */
+  shippingDays: number;
   currency: string;
   imageUrl: string;
   model3dUrl: string | null;

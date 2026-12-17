@@ -54,6 +54,7 @@ const OFFER_STATUS_BADGE: Record<OfferStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-800',
   ACCEPTED: 'bg-sky-100 text-sky-800',
   PAYMENT_HELD: 'bg-sky-100 text-sky-800',
+  SHIPPED: 'bg-sky-100 text-sky-800',
   DELIVERED: 'bg-sky-100 text-sky-800',
   RELEASED: 'bg-green-100 text-green-800',
   REJECTED: 'bg-red-100 text-red-800',
