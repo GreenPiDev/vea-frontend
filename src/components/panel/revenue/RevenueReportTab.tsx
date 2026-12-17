@@ -73,8 +73,8 @@ export default function RevenueReportTab() {
     },
     {
       key: 'greenPi',
-      header: t('revenueGreenPiNet'),
-      render: (row) => money(row, (s) => s.greenPiNet),
+      header: t('revenueGreenPiShare'),
+      render: (row) => money(row, (s) => s.greenPiShare),
       cellClassName: 'text-right tabular-nums',
       headerClassName: 'text-right',
     },

@@ -27,6 +27,7 @@ import BankTransferDetails from '../../checkout/BankTransferDetails';
 import PayArtistModal from './PayArtistModal';
 import { orderListPath } from '../../../lib/orderRoutes';
 import ConfirmModal from '../../common/ConfirmModal';
+import CopyButton from '../../common/CopyButton';
 import BackLink from '../../layout/BackLink';
 import { CheckIcon } from '../../layout/icons';
 import PanelLayout from '../../layout/PanelLayout';
@@ -34,7 +35,7 @@ import { useArtistNavItems } from '../artistNavItems';
 import { useBuyerNavItems } from '../buyerNavItems';
 import { useCuratorNavItems } from '../curatorNavItems';
 import { formatAmount } from '../offerDisplay';
-import { formatDate } from '../orgDetailFormat';
+import { formatDate, formatDateTime } from '../orgDetailFormat';
 import OrderSummary from './OrderSummary';
 import RevenueBreakdown from '../revenue/RevenueBreakdown';
 import ShipmentInfo from './ShipmentInfo';
@@ -247,7 +248,7 @@ export default function OrderDetailPage({ onBack, side }: OrderDetailPageProps) 
                     </>
                   )}
                   <dt className="text-brand-600">{t('orderColDate')}</dt>
-                  <dd className="text-right text-brand-800">{formatDate(order.createdAt, i18n.language)}</dd>
+                  <dd className="text-right text-brand-800">{formatDateTime(order.createdAt, i18n.language)}</dd>
                   <dt className="text-brand-600">{t('orderPaymentMethod')}</dt>
                   <dd className="text-right text-brand-800">
                     {t(order.paymentMethod === 'BANK_TRANSFER' ? 'buyNowMethodTransfer' : 'buyNowMethodCard')}
@@ -284,12 +285,23 @@ export default function OrderDetailPage({ onBack, side }: OrderDetailPageProps) 
                   <div className="mt-3 rounded-md bg-brand-50 px-3 py-2 text-sm">
                     {(order.payout?.iban ?? order.artistPayoutAccount.iban) ? (
                       <>
-                        <p className="text-brand-900">
-                          {order.payout?.accountHolder ?? order.artistPayoutAccount.accountHolder}
-                        </p>
-                        <p className="break-all font-mono text-brand-800">
-                          {formatIban((order.payout?.iban ?? order.artistPayoutAccount.iban)!)}
-                        </p>
+                        {(order.payout?.accountHolder ?? order.artistPayoutAccount.accountHolder) && (
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="min-w-0 text-brand-900">
+                              {order.payout?.accountHolder ?? order.artistPayoutAccount.accountHolder}
+                            </p>
+                            <CopyButton
+                              value={(order.payout?.accountHolder ?? order.artistPayoutAccount.accountHolder)!}
+                              what={t('transferAccountHolder')}
+                            />
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="min-w-0 break-all font-mono text-brand-800">
+                            {formatIban((order.payout?.iban ?? order.artistPayoutAccount.iban)!)}
+                          </p>
+                          <CopyButton value={(order.payout?.iban ?? order.artistPayoutAccount.iban)!} what="IBAN" />
+                        </div>
                       </>
                     ) : (
                       <p className="text-amber-900">{t('payoutNoIban')}</p>

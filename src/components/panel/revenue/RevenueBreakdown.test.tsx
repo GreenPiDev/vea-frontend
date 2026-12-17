@@ -42,31 +42,32 @@ const money = (minor: number) =>
   );
 
 describe('RevenueBreakdown', () => {
-  it('card: shows the buyer fee, the provider fee and every share', () => {
+  it('card: shows who got the money, with the provider fee split in two', () => {
     render(<RevenueBreakdown split={card} />);
-    expect(screen.getByText(i18n.t('revenueBuyerFee'))).toBeTruthy();
     expect(screen.getByText(i18n.t('revenueProviderFee'))).toBeTruthy();
-    for (const amount of [card.total, card.artistShare, card.agoraShare, card.greenPiNet]) {
-      expect(screen.getAllByText(money(amount)).length).toBeGreaterThan(0);
+    expect(screen.getByText(i18n.t('revenueBuyerFeePart'))).toBeTruthy();
+    expect(screen.getByText(i18n.t('revenuePoolFee'))).toBeTruthy();
+    for (const amount of [card.total, card.artistShare, card.agoraShare, card.greenPiShare, card.providerFee]) {
+      expect(screen.getByText(money(amount))).toBeTruthy();
     }
-    // Deductions are written as such.
-    expect(screen.getByText(`−${money(card.greenPiTax)}`)).toBeTruthy();
+    expect(screen.getByText(money(card.buyerFee))).toBeTruthy();
+    expect(screen.getByText(money(card.poolFee))).toBeTruthy();
+    // Green Pi's tax estimate and the in-between pool figures aren't shown.
+    for (const amount of [card.greenPiTax, card.greenPiNet, card.pool, card.netPool]) {
+      expect(screen.queryByText(money(amount))).toBeNull();
+    }
   });
 
-  it('bank transfer: no fee rows at all', () => {
+  it('bank transfer: no fee rows and no price note', () => {
     render(<RevenueBreakdown split={transfer} />);
-    expect(screen.queryByText(i18n.t('revenueBuyerFee'))).toBeNull();
     expect(screen.queryByText(i18n.t('revenueProviderFee'))).toBeNull();
-    expect(screen.getAllByText(money(transfer.agoraShare)).length).toBe(1);
+    expect(screen.queryByText(i18n.t('revenueBuyerFeePart'))).toBeNull();
+    expect(screen.queryByText(i18n.t('revenuePoolFee'))).toBeNull();
+    expect(screen.getByText(money(transfer.agoraShare))).toBeTruthy();
   });
 
-  it('labels each share with the rate it was sold at', () => {
-    render(
-      <RevenueBreakdown
-        split={card}
-        rates={{ artistShareBps: 8000, cardFeeBps: 429, agoraShareBps: 8500, greenPiTaxBps: 2500 }}
-      />,
-    );
+  it('labels the artist share with the rate it was sold at', () => {
+    render(<RevenueBreakdown split={card} rates={{ artistShareBps: 8000, cardFeeBps: 429 }} />);
     expect(screen.getByText((text) => text.startsWith(i18n.t('revenueArtistShare')) && text.includes('80'))).toBeTruthy();
   });
 });

@@ -27,6 +27,11 @@ export interface GenericTableExpandable<T> {
   renderExpanded: (row: T) => ReactNode;
 }
 
+// A cell as one line of a row card (below `md`).
+const mobileCellClassName =
+  'max-md:flex max-md:max-w-none max-md:items-center max-md:justify-between max-md:gap-3 max-md:border-b max-md:border-dashed max-md:border-brand-200 max-md:py-2.5 ' +
+  'max-md:before:shrink-0 max-md:before:text-left max-md:before:text-xs max-md:before:font-semibold max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-brand-600 max-md:before:content-[attr(data-label)]';
+
 interface GenericTableProps<T> {
   columns: GenericTableColumn<T>[];
   data: T[] | undefined;
@@ -47,6 +52,8 @@ interface GenericTableProps<T> {
 // dashboards) — columns own their own cell rendering (badges, inline forms,
 // buttons, ...) via `render`, this component only owns the table chrome
 // (borders, header style, empty/loading state, optional row expansion).
+// Below `md` there is no sideways scrolling: the header row is hidden and every
+// row becomes a card, one "column header — value" line per cell.
 // OrgOfferTable.tsx is the first consumer; other panel tables migrate to
 // this incrementally, not in one pass.
 export default function GenericTable<T>({ columns, data, getRowKey, isLoading, emptyMessage, expandable, onRowClick, getRowClassName }: GenericTableProps<T>) {
@@ -83,9 +90,9 @@ export default function GenericTable<T>({ columns, data, getRowKey, isLoading, e
     // ActionButton) specifically so they never poke past this box's bottom
     // edge in the first place — no reserved padding needed here.
     <div className="w-full">
-      <div className="w-full overflow-x-auto overflow-y-clip rounded-lg bg-brand-50 shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead>
+      <div className="w-full rounded-lg md:overflow-x-auto md:overflow-y-clip md:bg-brand-50 md:shadow-sm">
+        <table className="w-full text-left text-sm max-md:block">
+          <thead className="max-md:hidden">
             <tr className="border-b border-brand-200 text-xs uppercase tracking-wide text-brand-600">
               {expandable && <th className="w-10 px-4 py-3" aria-hidden="true" />}
               {columns.map((column) => (
@@ -95,7 +102,7 @@ export default function GenericTable<T>({ columns, data, getRowKey, isLoading, e
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {data.map((row) => {
               const rowKey = getRowKey(row);
               const isExpanded = expandable?.isExpanded(row) ?? false;
@@ -104,11 +111,14 @@ export default function GenericTable<T>({ columns, data, getRowKey, isLoading, e
               return (
                 <Fragment key={rowKey}>
                   <tr
-                    className={`border-b border-brand-100 last:border-0 ${handleRowClick ? 'cursor-pointer hover:bg-brand-100/60' : ''} ${getRowClassName?.(row) ?? ''}`}
+                    // :where() keeps the card's background weaker than a row tint from getRowClassName.
+                    className={`md:border-b md:border-brand-100 md:last:border-0 max-md:flex max-md:flex-col max-md:border max-md:border-brand-200 max-md:px-4 max-md:py-1 max-md:shadow-sm max-md:[:where(&)]:bg-brand-50 ${
+                      isExpanded ? 'max-md:rounded-t-lg max-md:border-b-0' : 'max-md:mb-3 max-md:rounded-lg'
+                    } ${handleRowClick ? 'cursor-pointer hover:bg-brand-100/60' : ''} ${getRowClassName?.(row) ?? ''}`}
                     onClick={handleRowClick}
                   >
                     {expandable && (
-                      <td className="px-4 py-3 text-brand-500">
+                      <td className="text-brand-500 max-md:order-last max-md:flex max-md:justify-center max-md:py-2 md:px-4 md:py-3">
                         {/* A real button so the row is keyboard/screen-reader operable;
                             stopPropagation keeps the row's own onClick from toggling it back. */}
                         <button
@@ -128,14 +138,21 @@ export default function GenericTable<T>({ columns, data, getRowKey, isLoading, e
                       </td>
                     )}
                     {columns.map((column) => (
-                      <td key={column.key} className={`px-4 py-3 ${column.cellClassName ?? ''}`}>
-                        {column.render(row)}
+                      <td
+                        key={column.key}
+                        data-label={column.header}
+                        className={`md:px-4 md:py-3 ${column.cellClassName ?? ''} ${mobileCellClassName} ${
+                          expandable ? '' : 'max-md:last:border-b-0'
+                        }`}
+                      >
+                        {/* One box, so a cell rendering several elements stays a single value next to its label. */}
+                        <div className="max-md:min-w-0 max-md:text-right max-md:[overflow-wrap:anywhere]">{column.render(row)}</div>
                       </td>
                     ))}
                   </tr>
                   {expandable && isExpanded && (
-                    <tr className="border-b border-brand-100 last:border-0">
-                      <td colSpan={columnCount} className="bg-brand-100/50 px-4 py-3">
+                    <tr className="md:border-b md:border-brand-100 md:last:border-0 max-md:mb-3 max-md:block max-md:overflow-hidden max-md:rounded-b-lg max-md:border max-md:border-t-0 max-md:border-brand-200 max-md:bg-brand-50">
+                      <td colSpan={columnCount} className="bg-brand-100/50 px-4 py-3 max-md:block max-md:px-3">
                         {expandable.renderExpanded(row)}
                       </td>
                     </tr>

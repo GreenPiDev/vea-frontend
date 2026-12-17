@@ -1,9 +1,7 @@
-import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { copyToClipboard } from '../../lib/copyToClipboard';
 import { formatIban } from '../../lib/iban';
 import { currentIntlLocale } from '../../lib/i18n';
-import { CopyIcon } from '../layout/icons';
+import CopyButton from '../common/CopyButton';
 
 interface BankTransferDetailsProps {
   bankName: string;
@@ -55,20 +53,7 @@ export default function BankTransferDetails(props: BankTransferDetailsProps) {
               >
                 {row.value}
               </span>
-              {row.copy && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void copyToClipboard(row.copy!).then((ok) =>
-                      ok ? toast.success(t('transferCopied', { what: row.label })) : toast.error(t('copyFailed')),
-                    );
-                  }}
-                  aria-label={t('transferCopy', { what: row.label })}
-                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-brand-500 hover:bg-brand-100 hover:text-brand-900"
-                >
-                  <CopyIcon className="h-4 w-4" />
-                </button>
-              )}
+              {row.copy && <CopyButton value={row.copy} what={row.label} />}
             </dd>
           </div>
         ))}
