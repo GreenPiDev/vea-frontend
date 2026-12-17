@@ -46,6 +46,7 @@
   "artworkListColPrice": "Price",
   "artworkListColStatus": "Status",
   "artworkListColActions": "Actions",
+  "artworkSearchPlaceholder": "Search by title, artist name or technique",
   "artworkEmpty": "You haven't added any artworks yet.",
   "artworkNew": "+ New Artwork",
   "artworkEdit": "Edit",

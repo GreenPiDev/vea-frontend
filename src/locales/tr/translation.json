@@ -46,6 +46,7 @@
   "artworkListColPrice": "Fiyat",
   "artworkListColStatus": "Durum",
   "artworkListColActions": "İşlemler",
+  "artworkSearchPlaceholder": "Eser adı, sanatçı adı veya teknik ara",
   "artworkEmpty": "Henüz eser eklemediniz.",
   "artworkNew": "+ Yeni Eser",
   "artworkEdit": "Düzenle",

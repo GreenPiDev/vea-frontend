@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import GenericTable, { type GenericTableColumn, type GenericTableExpandable } from './GenericTable';
 import Pagination from './Pagination';
@@ -44,6 +45,15 @@ export default function PagedList<T, F extends ListFilters>({
 }: PagedListProps<T, F>) {
   const { t } = useTranslation();
   const { data, isLoading, isFetching } = query;
+  // An action can empty the page being viewed (e.g. the last row stops
+  // matching the filter) — step back to the last page that has rows.
+  const { page, setPage } = list;
+  useEffect(() => {
+    if (data && data.page === page && page > 1 && data.items.length === 0) {
+      setPage(Math.max(1, Math.ceil(data.total / data.pageSize)));
+    }
+  }, [data, page, setPage]);
+
   const fieldClass =
     'rounded-md border border-brand-300 bg-white px-3 py-2 text-sm text-brand-900 outline-none focus:border-brand-500';
 

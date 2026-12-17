@@ -10,7 +10,9 @@ import {
 } from '../../lib/api/domains/artworks';
 import RemovalRequestModal from './RemovalRequestModal';
 import ArchiveConfirmModal from './ArchiveConfirmModal';
-import GenericTable, { type GenericTableColumn } from '../common/GenericTable';
+import { type GenericTableColumn } from '../common/GenericTable';
+import PagedList from '../common/PagedList';
+import { usePagedListState } from '../../lib/usePagedListState';
 import Tooltip from '../layout/Tooltip';
 import { EditIcon, EyeIcon, EyeOffIcon, HeartIcon, TrashIcon, UndoIcon } from '../layout/icons';
 
@@ -63,7 +65,8 @@ function ActionButton({
 
 export default function ArtworkList({ onEdit }: ArtworkListProps) {
   const { t } = useTranslation();
-  const { data: artworks, isLoading } = useMyArtworks();
+  const list = usePagedListState<{ status?: ApiArtwork['status'] }>({});
+  const query = useMyArtworks(list.params);
   const { remove } = useArtworkMutations();
   const setStatus = useSetArtworkStatus();
   const unarchive = useUnarchiveArtwork();
@@ -76,7 +79,7 @@ export default function ArtworkList({ onEdit }: ArtworkListProps) {
       header: t('artworkListColArtwork'),
       render: (artwork) => (
         <div className="flex items-center gap-3">
-          <img src={artwork.imageUrl} alt={artwork.title} className="h-12 w-12 rounded object-cover" />
+          <img src={artwork.imageUrl} alt={artwork.title} loading="lazy" className="h-12 w-12 rounded object-cover" />
           <p className="text-sm font-medium text-brand-900">{artwork.title}</p>
         </div>
       ),
@@ -172,11 +175,22 @@ export default function ArtworkList({ onEdit }: ArtworkListProps) {
 
   return (
     <>
-      <GenericTable
+      <PagedList
+        list={list}
+        query={query}
+        searchPlaceholder={t('artworkSearchPlaceholder')}
+        filters={[
+          {
+            key: 'status',
+            label: t('artworkListColStatus'),
+            options: Object.entries(STATUS_KEYS).map(([value, labelKey]) => ({
+              value: value as ApiArtwork['status'],
+              label: t(labelKey),
+            })),
+          },
+        ]}
         columns={columns}
-        data={artworks}
         getRowKey={(artwork) => artwork.id}
-        isLoading={isLoading}
         emptyMessage={t('artworkEmpty')}
       />
 

@@ -5,7 +5,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Paths } from '../paths';
 import { patch, postFormData } from '../client';
-import { useApiGetList, useApiMutations } from '../factory';
+import { useApiGet, useApiGetList, useApiGetPaged, useApiMutations } from '../factory';
+import type { ListQueryParams } from '../paged';
 
 export interface ApiArtistArtworkStats {
   artworkId: string;
@@ -61,8 +62,18 @@ export interface ApiArtwork {
   _count?: { favorites: number };
 }
 
-export function useMyArtworks() {
-  return useApiGetList<ApiArtwork>(Paths.ArtworksMine);
+// GET /artworks/mine — server-side paginated; `search` and `status` cover all
+// of the seller's works, not just the page on screen.
+export function useMyArtworks(params: ListQueryParams) {
+  return useApiGetPaged<ApiArtwork>(Paths.ArtworksMine, [Paths.ArtworksMine, 'list'], params);
+}
+
+// GET /artworks/mine/:id — the edit page's single work.
+export function useMyArtwork(id: string | undefined) {
+  return useApiGet<ApiArtwork>(`${Paths.ArtworksMine}/${id}`, [Paths.ArtworksMine, 'detail', id], {
+    enabled: Boolean(id),
+    retry: false,
+  });
 }
 
 // GET /artworks/mine/stats — ArtistPanel's "İstatistikler": per-artwork
