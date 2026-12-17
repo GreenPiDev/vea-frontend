@@ -12,6 +12,9 @@ export interface ApiArtistProfile {
   bio: string | null;
   institutionName: string | null;
   createdAt: string;
+  /** Where the gallery sends the artist's share of their sales; null until entered. */
+  payoutAccountHolder: string | null;
+  payoutIban: string | null;
 }
 
 export interface CreateArtistProfilePayload {
@@ -52,5 +55,18 @@ export function useUpdateArtistProfileBio() {
       queryClient.setQueryData([Paths.ArtistProfileMe], profile);
     },
     meta: { successKey: 'toastArtistProfileUpdateSuccess', errorKey: 'toastArtistProfileUpdateError' },
+  });
+}
+
+// The artist's own payout account (vea-api PATCH /artist-profiles/me/payout-account).
+export function useUpdatePayoutAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { accountHolder: string; iban: string }) =>
+      patch<ApiArtistProfile>({ path: `${Paths.ArtistProfileMe}/payout-account`, payload }),
+    onSuccess: (profile) => {
+      queryClient.setQueryData([Paths.ArtistProfileMe], profile);
+    },
+    meta: { successKey: 'toastPayoutAccountSaved', errorKey: 'toastPayoutAccountError' },
   });
 }
