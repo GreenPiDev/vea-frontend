@@ -128,6 +128,10 @@ interface NotificationBellProps {
   atTop?: boolean;
 }
 
+// Sales looked up for the ship-by reminder: the newest page is enough, the
+// notifications shown are recent too (100 = the server's page size limit).
+const RECENT_SALES = { page: 1, pageSize: 100 };
+
 export default function NotificationBell({ atTop }: NotificationBellProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -144,9 +148,9 @@ export default function NotificationBell({ atTop }: NotificationBellProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const role = user?.role;
-  const artistSales = useMySales(open && role === 'SELLER');
-  const orgSales = useOrganizationSales(open && role === 'GALLERY_ADMIN');
-  const sales = role === 'SELLER' ? artistSales.data : orgSales.data;
+  const artistSales = useMySales(RECENT_SALES, open && role === 'SELLER');
+  const orgSales = useOrganizationSales(RECENT_SALES, open && role === 'GALLERY_ADMIN');
+  const sales = role === 'SELLER' ? artistSales.data?.items : orgSales.data?.items;
 
   const soldOrderId = (n: ApiNotification) =>
     n.type === 'ARTWORK_PURCHASED' && salesPath(role) && typeof n.payload.offerId === 'string'

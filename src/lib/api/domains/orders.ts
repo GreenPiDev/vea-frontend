@@ -4,7 +4,8 @@
 // (carrier + tracking number) is done by the artist or a gallery admin.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { patch, post } from '../client';
-import { useApiGet, useApiGetList } from '../factory';
+import { useApiGet, useApiGetPaged } from '../factory';
+import type { ListQueryParams } from '../paged';
 import { Paths } from '../paths';
 import type { OfferKind, OfferStatus } from './offers';
 import type { RevenueSnapshotRates, RevenueSplit } from './revenue';
@@ -94,16 +95,17 @@ export interface Carrier {
 
 const ORDERS_KEY = [Paths.Orders];
 
-export function useMyOrders() {
-  return useApiGetList<ApiOrder>(`${Paths.Orders}/mine`, [...ORDERS_KEY, 'mine']);
+// The three order tables: server-side paged + searched, newest first.
+export function useMyOrders(params: ListQueryParams) {
+  return useApiGetPaged<ApiOrder>(`${Paths.Orders}/mine`, [...ORDERS_KEY, 'mine'], params);
 }
 
-export function useMySales(enabled = true) {
-  return useApiGetList<ApiSellerOrder>(`${Paths.Orders}/sales`, [...ORDERS_KEY, 'sales'], { enabled });
+export function useMySales(params: ListQueryParams, enabled = true) {
+  return useApiGetPaged<ApiSellerOrder>(`${Paths.Orders}/sales`, [...ORDERS_KEY, 'sales'], params, { enabled });
 }
 
-export function useOrganizationSales(enabled = true) {
-  return useApiGetList<ApiSellerOrder>(`${Paths.Orders}/organization`, [...ORDERS_KEY, 'organization'], {
+export function useOrganizationSales(params: ListQueryParams, enabled = true) {
+  return useApiGetPaged<ApiSellerOrder>(`${Paths.Orders}/organization`, [...ORDERS_KEY, 'organization'], params, {
     enabled,
   });
 }

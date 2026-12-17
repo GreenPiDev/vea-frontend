@@ -8,7 +8,9 @@ import { formatDateTime } from '../orgDetailFormat';
 import { orderDetailPath } from '../../../lib/orderRoutes';
 import { TruckIcon } from '../../layout/icons';
 import Tooltip from '../../layout/Tooltip';
-import GenericTable, { type GenericTableColumn } from '../../common/GenericTable';
+import { type GenericTableColumn } from '../../common/GenericTable';
+import PagedList from '../../common/PagedList';
+import { usePagedListState } from '../../../lib/usePagedListState';
 import { orderArtworkColumn, orderCommonColumns } from './orderColumns';
 import ShipByCountdown from './ShipByCountdown';
 import ShipOrderModal from './ShipOrderModal';
@@ -31,9 +33,10 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
   const { user } = useAuth();
   // Both hooks are called (rules of hooks); only the one in scope fetches —
   // the other endpoint would 403 for this role.
-  const artistSales = useMySales(scope === 'artist');
-  const orgSales = useOrganizationSales(scope === 'organization');
-  const { data: orders, isLoading } = scope === 'artist' ? artistSales : orgSales;
+  const list = usePagedListState<Record<string, never>>({});
+  const artistSales = useMySales(list.params, scope === 'artist');
+  const orgSales = useOrganizationSales(list.params, scope === 'organization');
+  const query = scope === 'artist' ? artistSales : orgSales;
   const [shippingOrder, setShippingOrder] = useState<ApiSellerOrder | null>(null);
 
   const buyerColumn: GenericTableColumn<ApiSellerOrder> = {
@@ -109,7 +112,10 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
 
   return (
     <>
-      <GenericTable<ApiSellerOrder>
+      <PagedList<ApiSellerOrder, Record<string, never>>
+        list={list}
+        query={query}
+        searchPlaceholder={t('salesSearchPlaceholder')}
         columns={[
           orderArtworkColumn(t),
           buyerColumn,
@@ -118,9 +124,7 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
           payoutColumn,
           actionsColumn,
         ]}
-        data={orders}
         getRowKey={(order) => order.id}
-        isLoading={isLoading}
         emptyMessage={t('salesEmpty')}
         onRowClick={(order) => navigate(orderDetailPath(user?.role, 'seller', order.id))}
         getRowClassName={(order) => ROW_TINT[orderStage(order)] ?? ''}
