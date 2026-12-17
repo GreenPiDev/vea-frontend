@@ -8,6 +8,10 @@ import ExhibitionStatsList from './ExhibitionStatsList';
 import RemovalRequestTable from './RemovalRequestTable';
 import FavoriteArtworkList from './FavoriteArtworkList';
 import BuyerOfferTable from './BuyerOfferTable';
+import MyOrdersList from './orders/MyOrdersList';
+import SalesList from './orders/SalesList';
+import BankAccountSettings from './BankAccountSettings';
+import RevenuePage from './revenue/RevenuePage';
 import PanelLayout from '../layout/PanelLayout';
 import { useCuratorNavItems } from './curatorNavItems';
 
@@ -15,9 +19,34 @@ interface CuratorPanelProps {
   onBack: () => void;
 }
 
-type Section = 'exhibitions' | 'exhibition-templates' | 'artists' | 'offers' | 'my-offers' | 'removal-requests' | 'stats' | 'favorites';
+type Section =
+  | 'exhibitions'
+  | 'exhibition-templates'
+  | 'artists'
+  | 'sales'
+  | 'offers'
+  | 'orders'
+  | 'my-offers'
+  | 'removal-requests'
+  | 'revenue'
+  | 'bank-accounts'
+  | 'stats'
+  | 'favorites';
 
-const SECTIONS: Section[] = ['exhibitions', 'exhibition-templates', 'artists', 'offers', 'my-offers', 'removal-requests', 'stats', 'favorites'];
+const SECTIONS: Section[] = [
+  'exhibitions',
+  'exhibition-templates',
+  'artists',
+  'sales',
+  'offers',
+  'orders',
+  'my-offers',
+  'removal-requests',
+  'revenue',
+  'bank-accounts',
+  'stats',
+  'favorites',
+];
 
 // Admin/curator screen: exhibition creation + artwork placement, split out
 // of ArtistPanel.tsx so artists (who only manage their own artwork/portfolio)
@@ -51,6 +80,8 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'exhibition-templates' ||
         section === 'artists' ||
         section === 'offers' ||
+        section === 'sales' ||
+        section === 'orders' ||
         section === 'my-offers' ||
         section === 'removal-requests' ||
         section === 'stats' ||
@@ -112,6 +143,34 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
           <FavoriteArtworkList />
+        </div>
+      )}
+
+      {section === 'orders' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myOrdersTitle')}</h2>
+          <MyOrdersList />
+        </div>
+      )}
+
+      {section === 'revenue' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('revenueTitle')}</h2>
+          <RevenuePage />
+        </div>
+      )}
+
+      {section === 'bank-accounts' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('bankAccountsTitle')}</h2>
+          <BankAccountSettings />
+        </div>
+      )}
+
+      {section === 'sales' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('orgSalesTitle')}</h2>
+          <SalesList scope="organization" />
         </div>
       )}
 

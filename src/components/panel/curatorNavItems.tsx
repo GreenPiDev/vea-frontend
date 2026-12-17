@@ -1,6 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import type { PanelNavItem } from '../layout/Sidebar';
-import { ArtworkIcon, ChartIcon, GalleryIcon, HeartIcon, OfferMadeIcon, PeopleIcon, RemovalRequestIcon, TemplateIcon } from '../layout/icons';
+import {
+  ArtworkIcon,
+  BankIcon,
+  ChartIcon,
+  GalleryIcon,
+  HeartIcon,
+  OfferMadeIcon,
+  PackageIcon,
+  PeopleIcon,
+  RemovalRequestIcon,
+  RevenueIcon,
+  TemplateIcon,
+  TruckIcon,
+} from '../layout/icons';
 
 // Shared between CuratorPanel and any standalone page under its
 // /dashboard/organization/* namespace (e.g. NewExhibitionPage) so the
@@ -12,9 +25,13 @@ export function useCuratorNavItems(): PanelNavItem[] {
     { id: 'exhibitions', label: t('exhibitionListTitle'), icon: <GalleryIcon /> },
     { id: 'exhibition-templates', label: t('exhibitionTemplatesTitle'), icon: <TemplateIcon /> },
     { id: 'artists', label: t('curatorArtistsTitle'), icon: <PeopleIcon /> },
+    { id: 'sales', label: t('orgSalesTitle'), icon: <TruckIcon /> },
     { id: 'offers', label: t('orgOffersTitle'), icon: <ArtworkIcon /> },
+    { id: 'orders', label: t('myOrdersTitle'), icon: <PackageIcon /> },
     { id: 'my-offers', label: t('myBuyerOffersTitle'), icon: <OfferMadeIcon /> },
     { id: 'removal-requests', label: t('removalRequestsTitle'), icon: <RemovalRequestIcon /> },
+    { id: 'revenue', label: t('revenueTitle'), icon: <RevenueIcon /> },
+    { id: 'bank-accounts', label: t('bankAccountsTitle'), icon: <BankIcon /> },
     { id: 'stats', label: t('curatorStatsTitle'), icon: <ChartIcon /> },
     { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
   ];

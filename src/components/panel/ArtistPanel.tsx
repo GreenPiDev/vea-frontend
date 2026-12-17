@@ -9,6 +9,8 @@ import ArtistOfferTable from './ArtistOfferTable';
 import ArtistStatsTable from './ArtistStatsTable';
 import FavoriteArtworkList from './FavoriteArtworkList';
 import BuyerOfferTable from './BuyerOfferTable';
+import MyOrdersList from './orders/MyOrdersList';
+import SalesList from './orders/SalesList';
 import PanelLayout from '../layout/PanelLayout';
 import { useArtistNavItems } from './artistNavItems';
 
@@ -16,9 +18,9 @@ interface ArtistPanelProps {
   onBack: () => void;
 }
 
-type Section = 'profile' | 'artworks' | 'offers' | 'my-offers' | 'stats' | 'favorites';
+type Section = 'profile' | 'artworks' | 'sales' | 'offers' | 'orders' | 'my-offers' | 'stats' | 'favorites';
 
-const SECTIONS: Section[] = ['profile', 'artworks', 'offers', 'my-offers', 'stats', 'favorites'];
+const SECTIONS: Section[] = ['profile', 'artworks', 'sales', 'offers', 'orders', 'my-offers', 'stats', 'favorites'];
 
 export default function ArtistPanel({ onBack }: ArtistPanelProps) {
   const { t } = useTranslation();
@@ -41,7 +43,16 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
       activeSectionId={section}
       onSelectSection={(id) => navigate(`/dashboard/artist/${id}`)}
       onBack={onBack}
-      fullWidth={section === 'offers' || section === 'my-offers' || section === 'artworks' || section === 'stats' || section === 'favorites'}
+      fullWidth={
+        section === 'profile' ||
+        section === 'offers' ||
+        section === 'sales' ||
+        section === 'orders' ||
+        section === 'my-offers' ||
+        section === 'artworks' ||
+        section === 'stats' ||
+        section === 'favorites'
+      }
     >
       {isLoading && null}
 
@@ -51,6 +62,22 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
           <FavoriteArtworkList />
+        </div>
+      )}
+
+      {/* Purchases this seller made, and sales of their own works — like
+          favorites, not tied to an ArtistProfile (no profile = no sales). */}
+      {section === 'orders' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myOrdersTitle')}</h2>
+          <MyOrdersList />
+        </div>
+      )}
+
+      {section === 'sales' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('mySalesTitle')}</h2>
+          <SalesList scope="artist" />
         </div>
       )}
 

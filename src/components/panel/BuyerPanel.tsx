@@ -1,9 +1,10 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PanelLayout from '../layout/PanelLayout';
-import { ArtworkIcon, HeartIcon } from '../layout/icons';
 import FavoriteArtworkList from './FavoriteArtworkList';
 import BuyerOfferTable from './BuyerOfferTable';
+import MyOrdersList from './orders/MyOrdersList';
+import { useBuyerNavItems } from './buyerNavItems';
 
 interface BuyerPanelProps {
   onBack: () => void;
@@ -23,15 +24,12 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   const navigate = useNavigate();
   const { section } = useParams<{ section: string }>();
 
-  const navItems = [
-    { id: 'my-offers', label: t('buyerPanelTitle'), icon: <ArtworkIcon /> },
-    { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
-  ];
+  const navItems = useBuyerNavItems();
 
   // 'my-offers' matches the artist/organization panels' URL for the same
   // list (offers this user made); 'offers' there means incoming offers. Any
   // other section — incl. the old /dashboard/buyer/offers — lands here.
-  if (section !== 'my-offers' && section !== 'favorites') {
+  if (section !== 'orders' && section !== 'my-offers' && section !== 'favorites') {
     return <Navigate to="/dashboard/buyer/my-offers" replace />;
   }
 
@@ -44,6 +42,13 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
       onBack={onBack}
       fullWidth
     >
+      {section === 'orders' && (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-white">{t('myOrdersTitle')}</h2>
+          <MyOrdersList />
+        </div>
+      )}
+
       {section === 'favorites' && (
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-white">{t('favoritesTitle')}</h2>
