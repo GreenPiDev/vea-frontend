@@ -20,6 +20,8 @@ import GroupedAmountInput from './common/GroupedAmountInput';
 import { currencySymbol } from '../lib/currencies';
 import toast from 'react-hot-toast';
 import { isOfferAmountTooLarge, toMinorUnits } from '../lib/offerAmount';
+import { useBuyNowAvailability } from '../lib/api/domains/checkout';
+import BuyNowModal from './checkout/BuyNowModal';
 
 const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
   DRAFT: 'statusDraft',
@@ -51,7 +53,8 @@ interface ArtworkDetailCardProps {
 /**
  * Opened from the "i" icon rendered over the 3D scene (see App.tsx /
  * ArtworkIconProjector.tsx) — shows the painting's details and, for a real
- * (backend-sourced, purchasable) artwork, a "make an offer" form. App.tsx
+ * (backend-sourced, purchasable) artwork, a "make an offer" form and, where
+ * the gallery takes payments, "Hemen Al" (BuyNowModal → iyzico). App.tsx
  * handles releasing/re-acquiring pointer lock around this card's lifetime;
  * this component only deals with its own content and close affordances.
  */
@@ -197,11 +200,24 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     'flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-brand-200/80 bg-brand-50/90 text-brand-700 shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-brand-950';
   const primaryButton =
     'cursor-pointer rounded-lg bg-brand-900 px-6 py-3 text-base font-medium text-brand-50 shadow-sm transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50';
+  const secondaryButton =
+    'cursor-pointer rounded-lg border border-brand-300 bg-white px-6 py-3 text-base font-medium text-brand-800 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50';
   const tag =
     'inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-white/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600';
 
   const canOffer = isPurchasable && !isSold && !isOwnArtwork && canBuy;
-  const hasSpecs = Boolean(artwork.technique) || (artwork.heightCm != null && artwork.widthCm != null);
+  // "Hemen Al" (direct purchase at the list price) — only where the backend
+  // says it's possible: payments configured, the work has a price, and
+  // nobody else is mid-payment on it (RESERVED).
+  const buyNowAvailability = useBuyNowAvailability(artwork.artworkId, canOffer);
+  const canBuyNow = canOffer && buyNowAvailability.data?.available === true;
+  const buyNowReserved = canOffer && buyNowAvailability.data?.reason === 'RESERVED';
+  const [buyNowOpen, setBuyNowOpen] = useState(false);
+  // Seller's promise for a work still for sale: handed to the carrier within
+  // this many business days of the payment.
+  const showShipping = isPurchasable && !isSold && artwork.shippingDays != null;
+  const hasSpecs =
+    Boolean(artwork.technique) || (artwork.heightCm != null && artwork.widthCm != null) || showShipping;
   // The offer action lives in a footer that never scrolls away. The price
   // deliberately does NOT sit next to it (it's with the artwork's details):
   // side by side they read as "this button sends an offer at that price".
@@ -367,6 +383,14 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                     </dd>
                   </div>
                 )}
+                {showShipping && (
+                  <div>
+                    <dt className={eyebrow}>{t('artworkDetailShippingLabel')}</dt>
+                    <dd className="mt-1 text-base text-brand-900">
+                      {t('artworkDetailShippingDays', { count: artwork.shippingDays })}
+                    </dd>
+                  </div>
+                )}
               </dl>
             )}
 
@@ -461,6 +485,12 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                   {t(offerSentKey)}
                 </p>
               )}
+              {buyNowReserved && !showOfferForm && (
+                <p className="mb-3 flex items-start gap-2 text-sm text-brand-700">
+                  <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
+                  {t('buyNowReservedNotice')}
+                </p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 {isPurchasable && isSold && (
                   <p className="inline-flex items-center gap-2 text-sm font-medium text-red-700">
@@ -470,15 +500,28 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                 )}
                 {canOffer && !showOfferForm && (
                   <>
-                    {/* Says up front that this only opens the form — nothing is sent yet. */}
-                    <p className="min-w-0 flex-1 basis-56 text-sm text-brand-600">{t('artworkOfferStartHint')}</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowOfferForm(true)}
-                      className={`${primaryButton} grow @sm:grow-0`}
-                    >
-                      {t(hasOpenOffer ? 'artworkMyOfferUpdate' : 'artworkOfferOpen')}
-                    </button>
+                    {/* Says up front that these only open a form — nothing is sent or charged yet. */}
+                    <p className="min-w-0 flex-1 basis-56 text-sm text-brand-600">
+                      {t(canBuyNow ? 'artworkBuyOrOfferHint' : 'artworkOfferStartHint')}
+                    </p>
+                    <div className="flex grow gap-2 @sm:grow-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowOfferForm(true)}
+                        className={`${canBuyNow ? secondaryButton : primaryButton} flex-1 @sm:flex-none`}
+                      >
+                        {t(hasOpenOffer ? 'artworkMyOfferUpdate' : 'artworkOfferOpen')}
+                      </button>
+                      {canBuyNow && (
+                        <button
+                          type="button"
+                          onClick={() => setBuyNowOpen(true)}
+                          className={`${primaryButton} flex-1 @sm:flex-none`}
+                        >
+                          {t('buyNowOpen')}
+                        </button>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -541,6 +584,18 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
         </div>
       </div>
     </div>
+
+    {buyNowOpen && canOffer && (
+      <BuyNowModal
+        artwork={artwork}
+        exhibitionId={exhibitionId}
+        onClose={() => setBuyNowOpen(false)}
+        onConflict={() => void buyNowAvailability.refetch()}
+        methods={buyNowAvailability.data?.methods ?? { card: true, bankTransfer: false }}
+        quote={buyNowAvailability.data?.quote}
+        fullscreen={fullscreen}
+      />
+    )}
 
     {lightboxOpen && (
       <div

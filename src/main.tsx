@@ -22,6 +22,8 @@ import PullToRefresh from './components/common/PullToRefresh'
 // kendi parçalarında — ana sayfayı açan biri sahne kodunu indirmek zorunda kalmasın.
 const App = lazy(() => import('./App.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
+// iyzico'dan dönüş — sadece ödeme yapan bir alıcının açtığı ekran, kendi parçasında.
+const PaymentResult = lazy(() => import('./pages/PaymentResult.tsx'))
 
 // Yeni bir deploy eski parça dosyalarını kaldırınca, önceden açılmış bir sekme olmayan bir parçayı
 // ister ve sayfa boş kalır — o durumda yeni index.html'i almak için bir kez yenile. sessionStorage
@@ -151,6 +153,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/home" element={<App />} />
               <Route path="/exhibition/:id" element={<App />} />
               <Route path="/dashboard/*" element={<Dashboard />} />
+              <Route path="/payment/result" element={<PaymentResult />} />
             </Routes>
           </Suspense>
         </BrowserRouter>
