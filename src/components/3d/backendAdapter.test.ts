@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { adaptApiExhibition, adaptExhibitionTemplate, groupByWallRun, wallRunsForSceneConfig } from "./backendAdapter";
+import { adaptApiExhibition, adaptExhibitionTemplate, blueprintForSceneConfig, buildTemplateTheme, groupByWallRun, wallRunsForSceneConfig } from "./backendAdapter";
 import { TEST_THEME } from "./__fixtures__/testTheme";
 import type { ApiExhibition, ApiExhibitionArtwork } from "../../lib/api/domains/exhibitions";
 import type { ApiArtwork } from "../../lib/api/domains/artworks";
 import type { ApiExhibitionTemplate } from "../../lib/api/domains/exhibitionTemplates";
+import { ROOM_PRESETS } from "./roomPresets";
 import type { FurnitureDef } from "./furniture";
 import i18n from "../../lib/i18n";
 
@@ -453,5 +454,69 @@ describe("ceiling lamps hidden by the template checkbox", () => {
     const off = adaptExhibitionTemplate(template({ kind: "rectangle", width: 10, depth: 10, ceilingLightsEnabled: false }));
     expect(off.customLayout!.ceilingFixturesHidden).toBe(true);
     expect(off.customLayout!.ceilingSpots.length).toBeGreaterThan(0);
+  });
+});
+
+describe("premium rooms (roomPresets.ts)", () => {
+  const preset = ROOM_PRESETS.find((p) => p.id === "beyaz")!;
+  const template = makeRoomTemplate({ ...preset, theme: buildTemplateTheme(preset) });
+  const hang = (wallRunId: string, id: string) => makeLink({ id, positionData: { wallRunId } });
+  const exhibition = (...artworkLinks: ApiExhibitionArtwork[]) =>
+    adaptApiExhibition(
+      makeExhibition({ sceneConfig: { kind: "template", templateId: template.id }, exhibitionTemplate: template, artworkLinks })
+    )!;
+
+  it("carry the skylight, tracks, panels, walls and built-in furniture into the scene without any asset catalogue", () => {
+    const room = exhibition();
+    expect(room.customLayout!.skylight).toBeDefined();
+    expect(room.customLayout!.partitions).toHaveLength(2);
+    expect(room.artworkLighting?.type).toBe("track");
+    expect(room.theme.wallPanels).toEqual(preset.roomShape.look!.wallPanels);
+    expect(room.theme.baseboardColor).toBe("#55585c");
+    expect(room.furniture).toHaveLength(3);
+    // Both sides of each bench.
+    expect(room.seats).toHaveLength(6);
+  });
+
+  it("hang works on both faces of a free-standing wall, under its top, with the room's canvas edges", () => {
+    const [front, back] = exhibition(hang("partition:1@a", "f"), hang("partition:1@b", "b")).artworks!;
+    expect(front.position[2]).toBeGreaterThan(-1.2);
+    expect(back.position[2]).toBeLessThan(-1.2);
+    for (const a of [front, back]) {
+      expect(a.position[1] + a.height / 2).toBeLessThan(3);
+      expect(a.partition?.top).toBe(3);
+      expect(a.stretcher).toEqual(preset.roomShape.look!.canvas);
+    }
+  });
+
+  it("the plan and the wall buttons number the same walls in the same order", () => {
+    const config = { kind: "template", templateId: template.id } as const;
+    const plan = blueprintForSceneConfig(config, template)!;
+    const onPlan = [...plan.wallRuns, ...plan.partitions!.runs].map((r) => r.id);
+    expect(wallRunsForSceneConfig(config, template)!.map((r) => r.id)).toEqual(onPlan);
+    expect(onPlan.slice(4)).toEqual(["partition:1@a", "partition:1@b", "partition:2@a", "partition:2@b"]);
+    expect(plan.skylight).toBeDefined();
+  });
+
+  it("a mezzanine in the same room wins over the skylight and the free-standing walls", () => {
+    const mezz = makeRoomTemplate({
+      ...template,
+      wallHeight: 8,
+      roomShape: { ...preset.roomShape, mezzanine: { wallId: "north", depth: 4, top: 3.6, stairEnd: "end" } },
+    });
+    expect(wallRunsForSceneConfig({ kind: "template", templateId: mezz.id }, mezz)!.some((r) => r.id.startsWith("partition"))).toBe(false);
+    expect(adaptExhibitionTemplate(mezz).customLayout!.skylight).toBeUndefined();
+  });
+
+  it("a glass front's wall takes no works, and the plan's numbering skips it too", () => {
+    const front = ROOM_PRESETS.find((p) => p.id === "cephe")!;
+    const t = makeRoomTemplate({ ...front, theme: buildTemplateTheme(front) });
+    const config = { kind: "template", templateId: t.id } as const;
+    const ids = wallRunsForSceneConfig(config, t)!.map((r) => r.id);
+    expect(ids).toEqual(["north", "south", "east", "partition:1@a", "partition:1@b"]);
+    const plan = blueprintForSceneConfig(config, t)!;
+    expect([...plan.wallRuns, ...plan.partitions!.runs].map((r) => r.id)).toEqual(ids);
+    expect(plan.glassFront).toBe("west");
+    expect(adaptExhibitionTemplate(t).customLayout!.glassFront?.wallId).toBe("west");
   });
 });

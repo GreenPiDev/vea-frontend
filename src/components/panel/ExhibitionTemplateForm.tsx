@@ -20,6 +20,18 @@ import { useWindowEditor } from './useWindowEditor';
 import MezzanineEditor from './MezzanineEditor';
 import { useMezzanineEditor } from './useMezzanineEditor';
 import { roomSizeLabel } from './roomShapeLabel';
+import type { RoomLook } from '../../lib/api/domains/exhibitionTemplates';
+import { builtinFurnitureDef } from '../3d/builtinFurniture';
+import type { RoomPreset } from '../3d/roomPresets';
+import type { GlassFrontSpec } from '../3d/glassFront';
+import type { SkylightSpec } from '../3d/skylight';
+import type { ArtworkLighting } from '../3d/trackLight';
+import GlassFrontEditor from './GlassFrontEditor';
+import PartitionEditor from './PartitionEditor';
+import RoomLookEditor from './RoomLookEditor';
+import RoomPresetPicker from './RoomPresetPicker';
+import SkylightEditor from './SkylightEditor';
+import { usePartitionEditor } from './usePartitionEditor';
 import './ExhibitionForm.css';
 
 type ShapeKind = 'rectangle' | 'custom';
@@ -50,36 +62,56 @@ interface ExhibitionTemplateFormProps {
  * colors, regardless of shape.
  */
 export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTemplateFormProps) {
+  // A new template can start from a ready-made room. Picking one remounts the fields with its values.
+  const [preset, setPreset] = useState<RoomPreset | null>(null);
+  return (
+    <div className="flex flex-col gap-6">
+      {!editing && <RoomPresetPicker selectedId={preset?.id ?? null} onPick={setPreset} />}
+      <TemplateFields key={preset?.id ?? 'blank'} editing={editing} preset={preset} onDone={onDone} />
+    </div>
+  );
+}
+
+function TemplateFields({ editing, preset, onDone }: ExhibitionTemplateFormProps & { preset: RoomPreset | null }) {
   const { t } = useTranslation();
   const { create, update } = useExhibitionTemplateMutations();
   const [error, setError] = useState<string | null>(null);
 
-  const [name, setName] = useState(editing?.name ?? '');
+  // What the fields start from: the template being edited, or the ready-made room picked for a new one.
+  const source = editing ?? preset;
+  const sourceRect = source?.roomShape.kind === 'rectangle' ? source.roomShape : undefined;
+  const [name, setName] = useState(editing?.name ?? (preset ? t(preset.nameKey) : ''));
   const [subtitle, setSubtitle] = useState(editing?.subtitle ?? '');
-  const [shapeKind, setShapeKind] = useState<ShapeKind>(editing?.roomShape.kind ?? 'rectangle');
+  const [shapeKind, setShapeKind] = useState<ShapeKind>(source?.roomShape.kind ?? 'rectangle');
   const [rectWidth, setRectWidth] = useState(
-    String(editing?.roomShape.kind === 'rectangle' ? editing.roomShape.width : 14)
+    String(source?.roomShape.kind === 'rectangle' ? source.roomShape.width : 14)
   );
   const [rectDepth, setRectDepth] = useState(
-    String(editing?.roomShape.kind === 'rectangle' ? editing.roomShape.depth : 10)
+    String(source?.roomShape.kind === 'rectangle' ? source.roomShape.depth : 10)
   );
-  const [wallHeight, setWallHeight] = useState(String(editing?.wallHeight ?? 6));
-  const [wallColor, setWallColor] = useState(editing?.wallColor ?? '#efe4cf');
-  const [floorColor, setFloorColor] = useState(editing?.floorColor ?? '#8a6a45');
-  const [ceilingColor, setCeilingColor] = useState(editing?.ceilingColor ?? '#f7f0e0');
-  const [floorTextureId, setFloorTextureId] = useState<string | undefined>(editing?.floorTextureId ?? undefined);
-  const [wallTextureId, setWallTextureId] = useState<string | undefined>(editing?.wallTextureId ?? undefined);
-  const [ceilingTextureId, setCeilingTextureId] = useState<string | undefined>(editing?.ceilingTextureId ?? undefined);
+  const [wallHeight, setWallHeight] = useState(String(source?.wallHeight ?? 6));
+  const [wallColor, setWallColor] = useState(source?.wallColor ?? '#efe4cf');
+  const [floorColor, setFloorColor] = useState(source?.floorColor ?? '#8a6a45');
+  const [ceilingColor, setCeilingColor] = useState(source?.ceilingColor ?? '#f7f0e0');
+  const [floorTextureId, setFloorTextureId] = useState<string | undefined>(source?.floorTextureId ?? undefined);
+  const [wallTextureId, setWallTextureId] = useState<string | undefined>(source?.wallTextureId ?? undefined);
+  const [ceilingTextureId, setCeilingTextureId] = useState<string | undefined>(source?.ceilingTextureId ?? undefined);
   const grid = useRoomGridEditor(
-    editing?.roomShape.kind === 'custom'
-      ? { cells: editing.roomShape.cells, spawn: editing.roomShape.spawn }
+    source?.roomShape.kind === 'custom'
+      ? { cells: source.roomShape.cells, spawn: source.roomShape.spawn }
       : undefined
   );
-  const ceilingLights = useCeilingLightEditor(editing?.roomShape.ceilingLights);
-  const [ceilingLightsEnabled, setCeilingLightsEnabled] = useState(editing?.roomShape.ceilingLightsEnabled ?? true);
-  const furniture = useFurnitureEditor(editing?.roomShape.furniture);
-  const windows = useWindowEditor(editing?.roomShape.windows, editing?.roomShape.outdoor);
-  const mezzanine = useMezzanineEditor(editing?.roomShape.kind === 'rectangle' ? editing.roomShape.mezzanine : undefined);
+  const ceilingLights = useCeilingLightEditor(source?.roomShape.ceilingLights);
+  const [ceilingLightsEnabled, setCeilingLightsEnabled] = useState(source?.roomShape.ceilingLightsEnabled ?? true);
+  const furniture = useFurnitureEditor(source?.roomShape.furniture);
+  const windows = useWindowEditor(source?.roomShape.windows, source?.roomShape.outdoor);
+  const mezzanine = useMezzanineEditor(source?.roomShape.kind === 'rectangle' ? source.roomShape.mezzanine : undefined);
+  // Rectangle rooms only (3d/skylight.ts, partitions.ts, RoomLook).
+  const [skylight, setSkylight] = useState<SkylightSpec | null>(sourceRect?.skylight ?? null);
+  const [glassFront, setGlassFront] = useState<GlassFrontSpec | null>(sourceRect?.glassFront ?? null);
+  const [lighting, setLighting] = useState<ArtworkLighting | undefined>(sourceRect?.artworkLighting);
+  const [look, setLook] = useState<RoomLook>(sourceRect?.look ?? {});
+  const partitions = usePartitionEditor(sourceRect?.partitions, (editing?._count?.exhibitions ?? 0) > 0 ? sourceRect?.partitions : undefined);
   const { data: furnitureAssets } = useMyFurnitureAssets();
 
   // A template already used by at least one Exhibition has its room shape
@@ -123,9 +155,28 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
         : null;
   // Mezzanines exist in rectangle rooms only (mezzanineTemplate.ts).
   const liveMezzanine = shapeKind === 'rectangle' ? (mezzanine.mezzanine ?? undefined) : undefined;
+  const roomHeight = wallHeightCheck.isValid ? wallHeightCheck.value : null;
+  // No editor for it yet — the stored entry point is kept as it is.
+  const spawn = sourceRect?.spawn;
+  // Built-in pieces carry their size in their id, so the partition editor can show them without the asset catalogue.
+  const builtinPieces = useMemo(
+    () =>
+      furniture.placed.flatMap(({ furnitureId, x, z, rotationY }) => {
+        const def = builtinFurnitureDef(furnitureId);
+        return def ? [{ x, z, rotationY, footprint: def.footprint }] : [];
+      }),
+    [furniture.placed]
+  );
   const liveBlueprint = useMemo(() => {
     if (shapeKind === 'rectangle') {
-      return rectSize ? rectangleBlueprint(rectSize, [], undefined, liveMezzanine) : null;
+      return rectSize
+        ? rectangleBlueprint(rectSize, builtinPieces, undefined, liveMezzanine, spawn, {
+            wallHeight: roomHeight ?? undefined,
+            partitions: partitions.partitions,
+            skylight: skylight ?? undefined,
+            glassFront: glassFront ?? undefined,
+          })
+        : null;
     }
     if (lockedShapeForPreview?.kind === 'custom') {
       return customBlueprint(lockedShapeForPreview.cells, 1, lockedShapeForPreview.spawn);
@@ -142,6 +193,12 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
     grid.spawnCell,
     grid.spawnYaw,
     liveMezzanine,
+    roomHeight,
+    partitions.partitions,
+    skylight,
+    glassFront,
+    spawn,
+    builtinPieces,
   ]);
 
   function handleSubmit(e: FormEvent) {
@@ -169,8 +226,15 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
             ...windows.payload,
             // Shape-locked: the mezzanine is echoed as stored (its walls carry artworks).
             ...(lockedShape?.kind === 'rectangle' ? (lockedShape.mezzanine ? { mezzanine: lockedShape.mezzanine } : {}) : mezzanine.payload),
-            // No editor for it yet — echo the stored spawn so saving the form doesn't reset the entry point.
-            ...(editing?.roomShape.kind === 'rectangle' && editing.roomShape.spawn ? { spawn: editing.roomShape.spawn } : {}),
+            ...(spawn ? { spawn } : {}),
+            // A skylight and free-standing walls can't share a room with a mezzanine (both are ignored there).
+            ...(skylight && !hasMezzanine ? { skylight } : {}),
+            ...(partitions.partitions.length && !hasMezzanine ? { partitions: partitions.partitions } : {}),
+            ...(glassFront && !hasMezzanine ? { glassFront } : {}),
+            // The view through a clear skylight or a glass front, when no window brings one along already.
+            ...((skylight?.glass === 'sky' || glassFront) && !hasMezzanine ? { outdoor: windows.outdoor } : {}),
+            ...(lighting ? { artworkLighting: lighting } : {}),
+            ...(Object.values(look).some(Boolean) ? { look: wallTextureId ? look : { ...look, wallTextureTint: undefined } } : {}),
           }
         : {
             kind: 'custom' as const,
@@ -303,7 +367,7 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
             type="number"
             min={WALL_HEIGHT_RANGE.min}
             max={WALL_HEIGHT_RANGE.max}
-            step={0.5}
+            step={0.1}
             value={wallHeight}
             onChange={(e) => setWallHeight(e.target.value)}
             className="rounded-md border border-brand-300 bg-white px-3 py-2 text-sm text-brand-900 outline-none focus:border-brand-500"
@@ -315,7 +379,9 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
               {t('exhibitionTemplateFormRangeError', WALL_HEIGHT_RANGE)}
             </span>
           ) : (
-            <span className="text-xs text-brand-500">{t('exhibitionTemplateFormRangeHint', WALL_HEIGHT_RANGE)}</span>
+            <span className="text-xs text-brand-500">
+              {skylight && shapeKind === 'rectangle' ? t('skylightEditorWallHeightHint') : t('exhibitionTemplateFormRangeHint', WALL_HEIGHT_RANGE)}
+            </span>
           )}
         </label>
       </div>
@@ -338,6 +404,27 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
       <TexturePicker label={t('exhibitionFormWallTexture')} options={WALL_TEXTURES} value={wallTextureId} onChange={setWallTextureId} />
       <TexturePicker label={t('exhibitionFormFloorTexture')} options={FLOOR_TEXTURES} value={floorTextureId} onChange={setFloorTextureId} />
       <TexturePicker label={t('exhibitionFormCeilingTexture')} options={CEILING_TEXTURES} value={ceilingTextureId} onChange={setCeilingTextureId} />
+
+      {shapeKind === 'rectangle' && (
+        <>
+          <RoomLookEditor
+            look={look}
+            onLook={setLook}
+            lighting={lighting}
+            onLighting={setLighting}
+            hasWallTexture={!!wallTextureId}
+            trackBlocked={!!liveMezzanine}
+          />
+          <SkylightEditor value={skylight} onChange={setSkylight} opening={liveBlueprint?.skylight ?? null} blocked={!!liveMezzanine} />
+          <GlassFrontEditor
+            value={glassFront}
+            onChange={setGlassFront}
+            blocked={!!liveMezzanine}
+            stored={(editing && sourceRect?.glassFront) ?? null}
+            inUse={isShapeLocked}
+          />
+        </>
+      )}
 
       {!isShapeLocked && shapeKind === 'custom' && <RoomGrid editor={grid} wallColor={wallColor} />}
 
@@ -364,7 +451,11 @@ export default function ExhibitionTemplateForm({ editing, onDone }: ExhibitionTe
         wallHeight={wallHeightCheck.isValid ? wallHeightCheck.value : null}
         editor={windows}
         mezzanine={liveMezzanine ?? null}
+        skyOverhead={shapeKind === 'rectangle' && !liveMezzanine && (skylight?.glass === 'sky' || !!glassFront)}
       />
+      {shapeKind === 'rectangle' && !liveMezzanine && liveBlueprint && rectSize && roomHeight && (
+        <PartitionEditor blueprint={liveBlueprint} room={{ size: rectSize, wallHeight: roomHeight, spawn }} editor={partitions} />
+      )}
       {shapeKind === 'rectangle' && (
         <MezzanineEditor
           size={rectSize}

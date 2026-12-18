@@ -77,19 +77,26 @@ export interface PictureLightPlacement {
   bottomDepth: number;
   /** Half the canvas width (m). */
   halfWidth: number;
+  /** Width of the soft edge around the canvas (m); default SPILL. */
+  spill?: number;
+}
+
+/** The height the lamp must stay under: the ceiling, or the frame along the top of a free-standing wall. */
+export function lampCeiling(data: ArtworkData, wallHeight: number): number {
+  return data.partition ? data.partition.top - 0.06 : wallHeight;
 }
 
 /** Bar height for a painting (shared with fixtureGeometry.ts so the visible lamp and the light agree). */
 export function lampBarY(data: ArtworkData, wallHeight: number): number {
   const topEdge = data.position[1] + data.height / 2;
-  return Math.min(topEdge + LAMP_RISE, wallHeight - CEILING_CLEARANCE);
+  return Math.min(topEdge + LAMP_RISE, lampCeiling(data, wallHeight) - CEILING_CLEARANCE);
 }
 
 export function pictureLightPlacement(data: ArtworkData, wallHeight: number): PictureLightPlacement {
   const topEdge = data.position[1] + data.height / 2;
   const armLength = lampStandoff(data.height);
   // The window is designed on the canvas plane itself, which sits in the frame's rebate (frameProfile.ts).
-  const standoff = armLength - canvasZ(data.frame);
+  const standoff = armLength - canvasZ(data);
   const y = lampBarY(data, wallHeight) - LAMP_STRIP_DROP;
   const normal = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), data.rotationY);
   const position = new THREE.Vector3(
@@ -114,15 +121,15 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /** Relative wall irradiance at depth `t` below the lamp and horizontal offset `x` from the canvas centre. */
-export function pictureLightShape(t: number, x: number, top: number, bottom: number, halfWidth: number): number {
+export function pictureLightShape(t: number, x: number, top: number, bottom: number, halfWidth: number, spill = SPILL): number {
   const a = THREE.MathUtils.clamp((t - top) / Math.max(bottom - top, 1e-3), 0, 1);
   let f = 1 + (BOTTOM_LEVEL - 1) * a;
-  f *= 1 - smoothstep(0, SPILL, Math.max(top - t, 0) + Math.max(t - bottom, 0));
+  f *= 1 - smoothstep(0, spill, Math.max(top - t, 0) + Math.max(t - bottom, 0));
   f *= smoothstep(0, 0.1, t);
   const ax = Math.abs(x);
   const b = Math.min(ax / Math.max(halfWidth, 1e-3), 1);
   let g = 1 - (1 - EDGE_LEVEL) * b * b;
-  g *= 1 - smoothstep(0, SPILL, Math.max(ax - halfWidth, 0));
+  g *= 1 - smoothstep(0, spill, Math.max(ax - halfWidth, 0));
   return f * g;
 }
 
@@ -144,7 +151,7 @@ export function pictureLightIntensity(p: THREE.Vector3Like, light: PictureLightP
   const sideX = light.normal.z;
   const sideZ = -light.normal.x;
   const x = (rx * sideX + rz * sideZ) * k;
-  const shape = pictureLightShape(t, x, light.topDepth, light.bottomDepth, light.halfWidth);
+  const shape = pictureLightShape(t, x, light.topDepth, light.bottomDepth, light.halfWidth, light.spill);
   if (shape <= 0) return 0;
   return (PICTURE_LIGHT_GAIN * shape * light.standoff * light.standoff * d) / (toWall * toWall * toWall);
 }
@@ -173,9 +180,10 @@ export function pictureLightInfluence(light: PictureLightPlacement): THREE.Box3 
   const scale = far / light.standoff;
   const side = new THREE.Vector3(light.normal.z, 0, -light.normal.x);
   const box = new THREE.Box3().expandByPoint(light.position);
-  const top = Math.max(light.topDepth - SPILL, 0);
-  const bottom = light.bottomDepth + SPILL;
-  const half = light.halfWidth + SPILL;
+  const spill = light.spill ?? SPILL;
+  const top = Math.max(light.topDepth - spill, 0);
+  const bottom = light.bottomDepth + spill;
+  const half = light.halfWidth + spill;
   for (const t of [top, bottom]) {
     for (const x of [-half, half]) {
       box.expandByPoint(
@@ -190,10 +198,10 @@ export function pictureLightInfluence(light: PictureLightPlacement): THREE.Box3 
   return box.expandByScalar(0.01);
 }
 
-/** The lamp as shader data: emitting point, wall normal, and the window (standoff, top depth, bottom depth, half width). */
-export function pictureLampUniform(light: PictureLightPlacement): { position: THREE.Vector3; normal: THREE.Vector3; window: THREE.Vector4 } {
+/** The lamp as shader data: emitting point (w = spill), wall normal, and the window (standoff, top depth, bottom depth, half width). */
+export function pictureLampUniform(light: PictureLightPlacement): { position: THREE.Vector4; normal: THREE.Vector3; window: THREE.Vector4 } {
   return {
-    position: light.position.clone(),
+    position: new THREE.Vector4(light.position.x, light.position.y, light.position.z, light.spill ?? SPILL),
     normal: light.normal.clone(),
     window: new THREE.Vector4(light.standoff, light.topDepth, light.bottomDepth, light.halfWidth),
   };
@@ -205,27 +213,27 @@ const f = (v: number) => v.toFixed(4);
 
 /** World-space GLSL mirror of pictureLightShape / pictureLightIntensity. `win` = (standoff, top, bottom, halfWidth). */
 export const PICTURE_LIGHT_FUNCTIONS = /* glsl */ `
-float pictureLightShape( float t, float ax, float top, float bottom, float halfWidth ) {
+float pictureLightShape( float t, float ax, float top, float bottom, float halfWidth, float spill ) {
   float a = clamp( ( t - top ) / max( bottom - top, 1e-3 ), 0.0, 1.0 );
   float fv = mix( 1.0, ${f(BOTTOM_LEVEL)}, a );
-  fv *= 1.0 - smoothstep( 0.0, ${f(SPILL)}, max( top - t, 0.0 ) + max( t - bottom, 0.0 ) );
+  fv *= 1.0 - smoothstep( 0.0, spill, max( top - t, 0.0 ) + max( t - bottom, 0.0 ) );
   fv *= smoothstep( 0.0, 0.1, t );
   float b = min( ax / max( halfWidth, 1e-3 ), 1.0 );
   float g = 1.0 - ${f(1 - EDGE_LEVEL)} * b * b;
-  g *= 1.0 - smoothstep( 0.0, ${f(SPILL)}, max( ax - halfWidth, 0.0 ) );
+  g *= 1.0 - smoothstep( 0.0, spill, max( ax - halfWidth, 0.0 ) );
   return fv * g;
 }
 
-// Light reaching world point p from the lamp at \`lamp\` hung on a wall with (horizontal) normal n, per unit
+// Light reaching world point p from the lamp at \`lamp.xyz\` (w = spill) hung on a wall with (horizontal) normal n, per unit
 // intensity, before the surface cosine.
-float pictureLightIntensity( vec3 p, vec3 lamp, vec3 n, vec4 win ) {
-  vec3 ray = p - lamp;
+float pictureLightIntensity( vec3 p, vec4 lamp, vec3 n, vec4 win ) {
+  vec3 ray = p - lamp.xyz;
   float d = max( length( ray ), 1e-4 );
   float toWall = - dot( ray, n );
   if ( toWall < 0.02 || toWall > win.x + ${f(WALL_CUTOFF)} ) return 0.0;
   float k = win.x / toWall;
   vec3 side = vec3( n.z, 0.0, - n.x );
-  float shape = pictureLightShape( - ray.y * k, abs( dot( ray, side ) * k ), win.y, win.z, win.w );
+  float shape = pictureLightShape( - ray.y * k, abs( dot( ray, side ) * k ), win.y, win.z, win.w, lamp.w );
   return ${f(PICTURE_LIGHT_GAIN)} * shape * win.x * win.x * d / ( toWall * toWall * toWall );
 }
 `;

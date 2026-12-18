@@ -7,6 +7,11 @@ import { Paths } from '../paths';
 import { post } from '../client';
 import { useApiGet, useApiGetList, useApiMutations } from '../factory';
 import type { ExhibitionTheme } from '../../../components/3d/exhibitions';
+import type { GlassFrontSpec } from '../../../components/3d/glassFront';
+import type { PartitionSpec } from '../../../components/3d/partitions';
+import type { SkylightSpec } from '../../../components/3d/skylight';
+import type { ArtworkLighting } from '../../../components/3d/trackLight';
+import type { WallPanels } from '../../../components/3d/wallPanels';
 
 // Mirrors vea-api's exhibition-templates/dto/room-shape.dto.ts — same
 // discriminated-union spirit as ApiSceneConfig (exhibitions.ts), reusing the
@@ -79,6 +84,17 @@ export interface OutdoorView {
   rotationY?: number;
 }
 
+/** Surface details on top of a template's colours and textures (vea-api's RoomLookDto). */
+export interface RoomLook {
+  /** Multiplies the wall texture's colour. */
+  wallTextureTint?: string;
+  /** Vertical panel joints on the walls. */
+  wallPanels?: WallPanels;
+  baseboardColor?: string;
+  /** How unframed works are stretched. Omitted = 3 cm of bare canvas. */
+  canvas?: { depth: number; color: string };
+}
+
 export interface RectangleRoomShape {
   kind: 'rectangle';
   width: number;
@@ -96,6 +112,16 @@ export interface RectangleRoomShape {
   mezzanine?: MezzanineData;
   /** Where/facing which way the visitor enters (yaw: 0 = north, PI/2 = west…). Omitted = galleryLayout.ts's default (south wall, facing north). */
   spawn?: { x: number; z: number; yaw: number };
+  // The fields below mirror vea-api's room-look.dto.ts by hand.
+  /** Raised ceiling with a skylight. Ignored in a room with a mezzanine, like `partitions`. */
+  skylight?: SkylightSpec;
+  /** Omitted = a picture lamp on every work. */
+  artworkLighting?: ArtworkLighting;
+  /** Free-standing walls; works hang on `partition:<id>@a` / `@b`. */
+  partitions?: PartitionSpec[];
+  /** One wall as a leaning glass facade; nothing hangs on it. Ignored with a mezzanine too. */
+  glassFront?: GlassFrontSpec;
+  look?: RoomLook;
 }
 
 export interface CustomRoomShape {

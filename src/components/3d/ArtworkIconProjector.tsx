@@ -4,9 +4,10 @@
 // real DOM "i" button there as a sibling overlay. Kept as close to the
 // mobile version as possible — same appear radius/throttle/margin — for
 // cross-platform behavioral parity (see root CLAUDE.md's mobile-parity note).
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { hasLineOfSight, wallBoxes } from "./clickNavigationGeometry";
 import { useExhibition } from "./ExhibitionContext";
 import { EYE_HEIGHT } from "./galleryLayout";
 
@@ -32,7 +33,9 @@ export default function ArtworkIconProjector({
   onPositionsChange: (positions: ArtworkIconPosition[]) => void;
 }) {
   const { camera, size } = useThree();
-  const { exhibition } = useExhibition();
+  const { exhibition, layout } = useExhibition();
+  // Only free-standing walls can come between a visitor and a work this close.
+  const walls = useMemo(() => (layout.partitions ? wallBoxes(layout) : null), [layout]);
   const lastUpdate = useRef(0);
   const vector = useRef(new THREE.Vector3());
 
@@ -58,7 +61,17 @@ export default function ArtworkIconProjector({
       const dz = camera.position.z - artwork.position[2];
       // Same floor only: a mezzanine work right above (or below) the visitor isn't "in front of" them.
       const sameFloor = Math.abs(camera.position.y - EYE_HEIGHT - (artwork.floorY ?? 0)) < 1;
-      const nearEnough = sameFloor && dx * dx + dz * dz <= APPEAR_RADIUS * APPEAR_RADIUS;
+      const inRange = sameFloor && dx * dx + dz * dz <= APPEAR_RADIUS * APPEAR_RADIUS;
+      // Not through a free-standing wall: the visitor must be in front of the work, with nothing in between.
+      const nearEnough =
+        inRange &&
+        (!walls ||
+          (dx * sin + dz * cos > 0 &&
+            hasLineOfSight(
+              { x: camera.position.x, z: camera.position.z },
+              { x: artwork.position[0] + sin * 0.05, z: artwork.position[2] + cos * 0.05 },
+              walls
+            )));
 
       vector.current.set(
         artwork.position[0] + cos * marginX,

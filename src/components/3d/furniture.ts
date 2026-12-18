@@ -20,6 +20,8 @@ export interface FurnitureDef {
   thumbnailUrl?: string | null;
   /** Whether a visitor can sit in this model (armchair/bench/etc.) — see seating.ts. */
   isSeating: boolean;
+  /** Where one sits on it, in the piece's own frame (x/z from its centre, SeatSpot.rotationY's convention). Omitted = a single seat at its centre. */
+  seats?: { x: number; z: number; rotationY: number }[];
   /** Round base — gives a disc-shaped floor contact shadow (roomAo.ts). See isRoundFurnitureName. */
   round?: boolean;
 }

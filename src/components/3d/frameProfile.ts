@@ -17,7 +17,7 @@
 // shadow (artworkShadow.ts), click picking and the outline still line up. Pure; tested in frameProfile.test.ts.
 
 import * as THREE from "three";
-import type { FrameStyle } from "./artworks";
+import type { Artwork, FrameStyle } from "./artworks";
 import { ARTWORK_WALL_GAP, FRAME_BORDER, FRAME_DEPTH } from "./artworkShadow";
 
 /** Canvas plane, relative to the frame's front (z = 0): sits in the rebate behind the sight edge. */
@@ -26,14 +26,15 @@ export const CANVAS_RECESS = 0.014;
 export const STRETCHER_DEPTH = 0.03;
 /** Gap between a bare canvas's back and the wall (the hanging hardware). */
 export const STRETCHER_WALL_GAP = 0.005;
-/** Unframed works: the canvas face, STRETCHER_DEPTH in front of its back, which hangs just off the wall. */
-const UNFRAMED_CANVAS_Z = -ARTWORK_WALL_GAP + STRETCHER_WALL_GAP + STRETCHER_DEPTH;
 /** The sight edge overlaps the canvas by this much, so no gap shows around it. */
 export const SIGHT_OVERLAP = 0.004;
 
-/** Canvas plane's z relative to the painting's position (the frame's front face is at 0). */
-export function canvasZ(frame: FrameStyle | null | undefined): number {
-  return frame ? -CANVAS_RECESS : UNFRAMED_CANVAS_Z;
+/**
+ * Canvas plane's z relative to the painting's position (a frame's front face is at 0). An unframed canvas faces the
+ * room its own stretcher's depth in front of its back, which hangs just off the wall.
+ */
+export function canvasZ(work: Pick<Artwork, "frame" | "stretcher">): number {
+  return work.frame ? -CANVAS_RECESS : -ARTWORK_WALL_GAP + STRETCHER_WALL_GAP + (work.stretcher?.depth ?? STRETCHER_DEPTH);
 }
 
 /** Profile points (r, z), from the sight edge across the face to the outer edge (front part only). */

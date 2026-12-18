@@ -1,6 +1,8 @@
 import { Suspense, useMemo } from "react";
 import type { Exhibition } from "./exhibitions";
 import { useExhibition } from "./ExhibitionContext";
+import BuiltinFurniture from "./BuiltinFurnitureMesh";
+import { isBuiltinFurniture } from "./builtinFurniture";
 import { FurnitureErrorBoundary } from "./FurnitureErrorBoundary";
 import FurnitureInstances, { type FurniturePlacementTransform } from "./FurnitureInstances";
 
@@ -32,7 +34,11 @@ export default function GalleryFurniture() {
       {groups.map((group) => (
         <FurnitureErrorBoundary key={group.modelUrl} modelUrl={group.modelUrl}>
           <Suspense fallback={null}>
-            <FurnitureInstances modelUrl={group.modelUrl} scale={group.scale} placements={group.placements} />
+            {isBuiltinFurniture(group.modelUrl) ? (
+              <BuiltinFurniture url={group.modelUrl} placements={group.placements} />
+            ) : (
+              <FurnitureInstances modelUrl={group.modelUrl} scale={group.scale} placements={group.placements} />
+            )}
           </Suspense>
         </FurnitureErrorBoundary>
       ))}

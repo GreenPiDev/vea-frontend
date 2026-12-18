@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { buildBakeGeometry, daylightRevision, isTargetAllocated, type DaylightAtlas } from "./daylightBake";
-import { WINDOW_LIGHT_FRAGMENT_DECL, windowLightUniforms } from "./windowLight";
+import { PARTITION_FRAGMENT_DECL, SKYLIGHT_FORM_EXACT_GLSL, partitionUniforms } from "./partitionLight";
+import { windowLightDecl, windowLightUniforms } from "./windowLight";
 import { SUN_LIGHT_FRAGMENT_DECL, sunLightUniforms } from "./sunLight";
 
 const VERTEX = /* glsl */ `
@@ -16,9 +17,11 @@ void main() {
 }
 `;
 
-// The same window + sun (+ sun shadow) functions the live surfaces run, once per texel.
+// The same window + sun (+ sun shadow) functions the live surfaces run, once per texel — except the skylight, which
+// is exact here and shadowed by the free-standing walls (partitionLight.ts).
 const FRAGMENT = /* glsl */ `
-${WINDOW_LIGHT_FRAGMENT_DECL}
+${PARTITION_FRAGMENT_DECL}
+${windowLightDecl(SKYLIGHT_FORM_EXACT_GLSL)}
 ${SUN_LIGHT_FRAGMENT_DECL}
 varying vec3 vBakeWorld;
 varying vec3 vBakeNormal;
@@ -34,7 +37,7 @@ export interface AtlasBakeShader {
   uniforms: Record<string, THREE.IUniform>;
 }
 
-const DAYLIGHT_BAKE: AtlasBakeShader = { fragmentShader: FRAGMENT, uniforms: { ...windowLightUniforms, ...sunLightUniforms } };
+const DAYLIGHT_BAKE: AtlasBakeShader = { fragmentShader: FRAGMENT, uniforms: { ...windowLightUniforms, ...sunLightUniforms, ...partitionUniforms } };
 
 /**
  * Bakes the room surfaces' daylight into `target` (layout: daylightBake.ts) on the first frame and again

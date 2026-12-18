@@ -35,6 +35,12 @@ import { CEILING_LIGHT_BAKE, CEILING_LIGHT_UV, createCeilingLightBake, type Ceil
 import { addPictureLightUv, buildPictureLightAtlas, type PictureLightAtlas } from "./pictureLightBake";
 import PictureLightBaker from "./PictureLightBaker";
 import { usePictureLights } from "./usePictureLights";
+import { wallPanelUniforms, type WallPanelUniforms } from "./wallPanels";
+import { isPartitionWall, partitionWall } from "./partitions";
+import type { GlassFront } from "./glassFront";
+import { buildGlassFrontCeiling, buildGlassFrontCheeks } from "./glassFrontGeometry";
+import { buildCeilingBandGeometry } from "./skylightGeometry";
+import type { FloorRect } from "./balcony";
 import { onSlab, type Mezzanine } from "./mezzanine";
 
 // The ceiling scan's own baked depth, unexaggerated. It used to be boosted to 2.5 to make the bump
@@ -57,13 +63,16 @@ const CEILING_NORMAL_SCALE: [number, number] = [1, 1];
 export default function GalleryRoom() {
   const { layout, exhibition } = useExhibition();
   const { theme } = exhibition;
-  const { room, walls, wallHeight, furniture, windows, mezzanine } = layout;
+  const { room, walls, wallHeight, furniture, windows, mezzanine, skylight, partitions, glassFront } = layout;
+  // A glass front's wall is only there to stop the visitor: not drawn, no contact shadow, no baked light.
+  const solid = useMemo(() => (glassFront ? walls.filter((w) => w.id !== glassFront.wallId) : walls), [walls, glassFront]);
   // Walls with windows are drawn as solid pieces around the openings (colliders/AO keep the whole wall). A
   // mezzanine's exposed slab edges render (and bake) as extra wall pieces.
   const renderWalls = useMemo(
-    () => [...splitWallsAroundOpenings(walls, windows ?? []), ...(mezzanine?.edgeFaces ?? [])],
-    [walls, windows, mezzanine]
+    () => [...splitWallsAroundOpenings(solid, windows ?? []), ...(mezzanine?.edgeFaces ?? [])],
+    [solid, windows, mezzanine]
   );
+  const skirtedWalls = useMemo(() => renderWalls.filter((w) => !isPartitionWall(w.id)), [renderWalls]);
   // Contact shadows per level: the room floor's field only knows the furniture standing on it.
   const groundFurniture = useMemo(() => (mezzanine ? furniture?.filter((f) => !onSlab(f)) : furniture), [furniture, mezzanine]);
 
@@ -75,13 +84,37 @@ export default function GalleryRoom() {
   const aoUniforms = useMemo(
     () =>
       createRoomAoUniforms(
-        buildRoomAoField(room, walls, groundFurniture),
+        buildRoomAoField(room, solid, groundFurniture),
         wallHeight,
         DEFAULT_AO_FIELD_OPTIONS.wall.radius
       ),
-    [room, walls, wallHeight, groundFurniture]
+    [room, solid, wallHeight, groundFurniture]
   );
   useEffect(() => () => aoUniforms.uRoomAoMap.value?.dispose(), [aoUniforms]);
+  // Free-standing walls don't reach the ceiling: it gets its own field, without their contact line.
+  const ceilingAoUniforms = useMemo(
+    () =>
+      partitions
+        ? createRoomAoUniforms(
+            buildRoomAoField(room, solid.filter((w) => !isPartitionWall(w.id))),
+            wallHeight,
+            DEFAULT_AO_FIELD_OPTIONS.wall.radius
+          )
+        : null,
+    [partitions, room, solid, wallHeight]
+  );
+  useEffect(() => () => ceilingAoUniforms?.uRoomAoMap.value?.dispose(), [ceilingAoUniforms]);
+  // They are drawn in their own colour on plain plaster, whatever the room's walls are made of.
+  const panels = useMemo(() => (theme.wallPanels ? wallPanelUniforms(theme.wallPanels, room) : null), [theme.wallPanels, room]);
+  const solidWalls = useMemo(() => renderWalls.map((w) => !isPartitionWall(w.id)), [renderWalls]);
+  const boards = useMemo(
+    () =>
+      [...new Set(partitions?.map((p) => p.color))].map((color) => {
+        const ids = new Set(partitions!.filter((p) => p.color === color).map((p) => partitionWall(p).id));
+        return { color, shown: renderWalls.map((w) => ids.has(w.id)) };
+      }),
+    [partitions, renderWalls]
+  );
   // The slab's own field: same footprint and walls (wall AO + env box stay right), its own furniture.
   const slabAoUniforms = useMemo(
     () =>
@@ -92,11 +125,15 @@ export default function GalleryRoom() {
   );
   useEffect(() => () => slabAoUniforms?.uRoomAoMap.value?.dispose(), [slabAoUniforms]);
 
-  // Windowed rooms: floor/ceiling/walls read their daylight from a baked atlas (daylightBake.ts) instead
-  // of evaluating it per pixel; rooms without windows compile no daylight code at all.
+  // Rooms with windows or a skylight: floor/ceiling/walls read their daylight from a baked atlas (daylightBake.ts) instead
+  // of evaluating it per pixel; rooms with neither compile no daylight code at all.
   const bake = useMemo(() => {
-    if (!windows?.length) return null;
-    const atlas = buildDaylightAtlas(renderWalls, room, wallHeight);
+    if (!windows?.length && !skylight && !glassFront) return null;
+    // A frosted skylight alone casts only soft shadows: a coarser atlas holds them (the fine one is for the sharp
+    // ones of glazing bars and lattice beams).
+    const atlas = windows?.length || glassFront || skylight?.glass === "sky"
+      ? buildDaylightAtlas(renderWalls, room, wallHeight)
+      : buildDaylightAtlas(renderWalls, room, wallHeight, undefined, SOFT_DAYLIGHT_TEXELS);
     const target = createDaylightTarget(atlas);
     const uniforms: DaylightBakeUniforms = {
       uDaylightMap: { value: target.texture },
@@ -105,7 +142,7 @@ export default function GalleryRoom() {
       uDaylightCeilingRect: { value: new THREE.Vector4(...rectUv(atlas, atlas.ceiling)) },
     };
     return { atlas, target, daylight: { mode: "baked", uniforms } as RoomDaylight };
-  }, [windows, renderWalls, room, wallHeight]);
+  }, [windows, skylight, glassFront, renderWalls, room, wallHeight]);
   useEffect(() => () => bake?.target.dispose(), [bake]);
   const surfaceDaylight: RoomDaylight = bake?.daylight ?? NO_DAYLIGHT;
 
@@ -157,16 +194,36 @@ export default function GalleryRoom() {
         // with almost no diffuse or specular response and reads as a flat void instead of a surface.
         roughness={ceilingTexture ? undefined : theme.wallRoughness}
         normalScale={CEILING_NORMAL_SCALE}
+        hole={skylight?.opening}
         aoSurface="ceiling"
-        aoUniforms={aoUniforms}
+        aoUniforms={ceilingAoUniforms ?? aoUniforms}
         daylight={surfaceDaylight}
         ceilingLight={ceilingBake.uniforms}
       />
 
+      {boards.map(({ color, shown }) => (
+        <TexturedWalls
+          key={color}
+          walls={renderWalls}
+          shown={shown}
+          texture={DEFAULT_WALL_TEXTURE}
+          color={color}
+          roughness={0.85}
+          aoUniforms={aoUniforms}
+          daylight={surfaceDaylight}
+          atlas={bake?.atlas ?? null}
+          pictureAtlas={pictureBake?.atlas ?? null}
+          pictureLight={pictureBake?.uniforms ?? null}
+          ceilingAtlas={ceilingBake.atlas}
+          ceilingLight={ceilingBake.uniforms}
+        />
+      ))}
       <TexturedWalls
         walls={renderWalls}
+        shown={solidWalls}
         texture={wallTexture}
-        color={theme.wallTextureId ? undefined : theme.wallColor}
+        color={theme.wallTextureId ? theme.wallTextureTint : theme.wallColor}
+        panels={panels}
         roughness={theme.wallTextureId ? undefined : theme.wallRoughness}
         aoUniforms={aoUniforms}
         daylight={surfaceDaylight}
@@ -177,7 +234,21 @@ export default function GalleryRoom() {
         ceilingLight={ceilingBake.uniforms}
       />
 
-      <Baseboards walls={renderWalls} wallColor={theme.wallColor} aoUniforms={aoUniforms} daylight={baseboardDaylight} />
+      {glassFront && (
+        <GlassFrontShell
+          front={glassFront}
+          room={room}
+          wallTexture={wallTexture}
+          ceilingTexture={ceilingTexture ?? DEFAULT_CEILING_TEXTURE}
+          theme={theme}
+          ceilingTinted={!ceilingTexture}
+          panels={panels}
+          wallAo={aoUniforms}
+          ceilingAo={ceilingAoUniforms ?? aoUniforms}
+        />
+      )}
+
+      <Baseboards walls={skirtedWalls} wallColor={theme.wallColor} color={theme.baseboardColor} aoUniforms={aoUniforms} daylight={baseboardDaylight} />
 
       {mezzanine && slabAoUniforms && (
         <MezzanineSlab
@@ -203,6 +274,7 @@ export default function GalleryRoom() {
   );
 }
 
+const SOFT_DAYLIGHT_TEXELS = { surface: 0.04, ceiling: 0.15 };
 const NO_DAYLIGHT: RoomDaylight = { mode: "none" };
 const LIVE_DAYLIGHT: RoomDaylight = { mode: "live" };
 
@@ -210,11 +282,14 @@ const LIVE_DAYLIGHT: RoomDaylight = { mode: "live" };
 function Baseboards({
   walls,
   wallColor,
+  color,
   aoUniforms,
   daylight,
 }: {
   walls: WallSegment[];
   wallColor: string;
+  /** Overrides the colour derived from the wall's. */
+  color?: string;
   aoUniforms: RoomAoUniforms;
   daylight: RoomDaylight;
 }) {
@@ -222,13 +297,13 @@ function Baseboards({
   useEffect(() => () => geometry.dispose(), [geometry]);
   const material = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
-      color: baseboardColor(wallColor),
+      color: color ?? baseboardColor(wallColor),
       roughness: BASEBOARD_ROUGHNESS,
       metalness: 0,
     });
     applyRoomAo(m, "wall", aoUniforms, undefined, daylight, { baseboard: true });
     return m;
-  }, [wallColor, aoUniforms, daylight]);
+  }, [wallColor, color, aoUniforms, daylight]);
   useEffect(() => () => material.dispose(), [material]);
   return <mesh geometry={geometry} material={material} />;
 }
@@ -325,6 +400,84 @@ function MezzanineSlab({
   );
 }
 
+/**
+ * The room's ceiling and side walls carried on to a leaning glass front (glassFront.ts): same scans, same room-AO patch,
+ * but live daylight — they lie outside the footprint the bakes cover.
+ */
+function GlassFrontShell({
+  front,
+  room,
+  wallTexture,
+  ceilingTexture,
+  theme,
+  ceilingTinted,
+  panels,
+  wallAo,
+  ceilingAo,
+}: {
+  front: GlassFront;
+  room: { center: [number, number]; size: [number, number] };
+  wallTexture: SurfaceTexture;
+  ceilingTexture: SurfaceTexture;
+  theme: ReturnType<typeof useExhibition>["exhibition"]["theme"];
+  ceilingTinted: boolean;
+  panels: WallPanelUniforms | null;
+  wallAo: RoomAoUniforms;
+  ceilingAo: RoomAoUniforms;
+}) {
+  const wall = useWallMaps(wallTexture);
+  // The ceiling's own instances, with the repeat its plane sets: the uvs below continue that plane's.
+  const { map, roughnessMap, normalMap } = useSurfaceMaps(ceilingTexture);
+  const geometries = useMemo(() => {
+    const [minX, minZ] = [room.center[0] - room.size[0] / 2, room.center[1] - room.size[1] / 2];
+    return {
+      ceiling: buildGlassFrontCeiling(front, (x, z) => [(x - minX) / room.size[0], (z - minZ) / room.size[1]]),
+      cheeks: buildGlassFrontCheeks(front, wallTexture.tileSize),
+    };
+  }, [front, room, wallTexture.tileSize]);
+  useEffect(
+    () => () => {
+      geometries.ceiling.dispose();
+      geometries.cheeks.dispose();
+    },
+    [geometries]
+  );
+  const ceilingMaterial = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map,
+      roughnessMap,
+      normalMap,
+      normalScale: new THREE.Vector2(...CEILING_NORMAL_SCALE),
+      metalness: 0,
+      roughness: ceilingTinted ? theme.wallRoughness : 1,
+      color: ceilingTinted ? theme.ceilingColor : "#ffffff",
+    });
+    applyRoomAo(m, "ceiling", ceilingAo, undefined, LIVE_DAYLIGHT);
+    return m;
+  }, [map, roughnessMap, normalMap, ceilingTinted, theme, ceilingAo]);
+  const wallMaterial = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map: wall.map,
+      roughnessMap: wall.roughnessMap,
+      normalMap: wall.normalMap,
+      normalScale: new THREE.Vector2(...wallTexture.normalScale),
+      metalness: 0,
+      roughness: theme.wallTextureId ? 1 : theme.wallRoughness,
+      color: (theme.wallTextureId ? theme.wallTextureTint : theme.wallColor) ?? "#ffffff",
+    });
+    applyRoomAo(m, "wall", wallAo, wallTexture.macroVariation, LIVE_DAYLIGHT, { wallPanels: panels });
+    return m;
+  }, [wall.map, wall.roughnessMap, wall.normalMap, wallTexture, theme, wallAo, panels]);
+  useEffect(() => () => ceilingMaterial.dispose(), [ceilingMaterial]);
+  useEffect(() => () => wallMaterial.dispose(), [wallMaterial]);
+  return (
+    <>
+      <mesh geometry={geometries.ceiling} material={ceilingMaterial} />
+      <mesh geometry={geometries.cheeks} material={wallMaterial} />
+    </>
+  );
+}
+
 // --- Textured surfaces ------------------------------------------------------
 // Every surface goes through these (see module doc comment for why there's no
 // separate flat-color path anymore).
@@ -365,6 +518,7 @@ function TexturedPlane({
   roughness,
   metalness,
   normalScale,
+  hole,
   aoSurface,
   aoUniforms,
   daylight,
@@ -382,6 +536,8 @@ function TexturedPlane({
   metalness?: number;
   /** Multiplies the normal map's baked perturbation strength; defaults to [1,1] (unmodified) if unset. */
   normalScale?: [number, number];
+  /** Ceiling only: a skylight's opening (world x/z), left out of the plane. */
+  hole?: FloorRect;
   aoSurface: RoomAoSurface;
   aoUniforms: RoomAoUniforms;
   daylight: RoomDaylight;
@@ -417,6 +573,11 @@ function TexturedPlane({
   // Passed as a prop, so R3F doesn't dispose it on unmount — every room change leaked a floor + ceiling material.
   useEffect(() => () => material.dispose(), [material]);
 
+  const [cx, , cz] = position;
+  const band = useMemo(() => (hole ? buildCeilingBandGeometry(size, [cx, cz], hole) : null), [hole, size, cx, cz]);
+  useEffect(() => () => band?.dispose(), [band]);
+
+  if (band) return <mesh position={position} rotation={rotation} material={material} geometry={band} />;
   return (
     <mesh position={position} rotation={rotation} material={material}>
       <planeGeometry args={size} />
@@ -424,10 +585,38 @@ function TexturedPlane({
   );
 }
 
+function useWallMaps(texture: SurfaceTexture) {
+  const shared = useSurfaceMaps(texture);
+  const gl = useThree((state) => state.gl);
+  // Shared material with repeat left at (1,1) — each wall's own geometry carries pre-scaled UVs instead, so wall
+  // runs of different lengths all tile at the same real-world meters-per-tile. Its own clones of the textures (same
+  // image, one GPU upload): the floor or ceiling may wear the same scan and sets its repeat on the originals.
+  const { map, roughnessMap, normalMap } = useMemo(() => {
+    const own = (t: THREE.Texture) => {
+      const c = t.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(1, 1);
+      c.anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), isTouchPrimaryDevice() ? 4 : Infinity);
+      c.needsUpdate = true;
+      return c;
+    };
+    return { map: own(shared.map), roughnessMap: own(shared.roughnessMap), normalMap: own(shared.normalMap) };
+  }, [shared.map, shared.roughnessMap, shared.normalMap, gl]);
+  useEffect(
+    () => () => {
+      for (const t of [map, roughnessMap, normalMap]) t.dispose();
+    },
+    [map, roughnessMap, normalMap]
+  );
+  return { map, roughnessMap, normalMap };
+}
+
 function TexturedWalls({
   walls,
+  shown,
   texture,
   color,
+  panels = null,
   roughness,
   aoUniforms,
   daylight,
@@ -437,10 +626,15 @@ function TexturedWalls({
   ceilingAtlas,
   ceilingLight,
 }: {
+  /** All rendered pieces — the light atlases are indexed by position in this list. */
   walls: WallSegment[];
+  /** Which of them this call draws. */
+  shown: boolean[];
   texture: SurfaceTexture;
   /** See TexturedPlane's `color` doc — same tint-over-neutral-scan fallback for custom room colors. */
   color?: string;
+  /** Vertical panel joints (wallPanels.ts). */
+  panels?: WallPanelUniforms | null;
   roughness?: number;
   aoUniforms: RoomAoUniforms;
   daylight: RoomDaylight;
@@ -453,16 +647,7 @@ function TexturedWalls({
   ceilingAtlas: DaylightAtlas;
   ceilingLight: CeilingLightBakeUniforms;
 }) {
-  const { map, roughnessMap, normalMap } = useSurfaceMaps(texture);
-
-  // Shared material with repeat left at the texture's default (1,1) — each
-  // wall's own geometry carries pre-scaled UVs instead, so wall runs of
-  // different lengths all tile at the same real-world meters-per-tile.
-  useEffect(() => {
-    map.repeat.set(1, 1);
-    roughnessMap.repeat.set(1, 1);
-    normalMap.repeat.set(1, 1);
-  }, [map, roughnessMap, normalMap]);
+  const { map, roughnessMap, normalMap } = useWallMaps(texture);
 
   const material = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
@@ -474,14 +659,15 @@ function TexturedWalls({
       roughness: roughness ?? 1,
       color: color ?? "#ffffff",
     });
-    applyRoomAo(m, "wall", aoUniforms, texture.macroVariation, daylight, { pictureLight, ceilingLight });
+    applyRoomAo(m, "wall", aoUniforms, texture.macroVariation, daylight, { pictureLight, ceilingLight, wallPanels: panels });
     return m;
-  }, [map, roughnessMap, normalMap, color, roughness, texture.normalScale, texture.macroVariation, aoUniforms, daylight, pictureLight, ceilingLight]);
+  }, [map, roughnessMap, normalMap, color, roughness, texture.normalScale, texture.macroVariation, aoUniforms, daylight, pictureLight, ceilingLight, panels]);
   useEffect(() => () => material.dispose(), [material]);
 
   const geometries = useMemo(
     () =>
       walls.map((w, i) => {
+        if (!shown[i]) return null;
         // Pieces of a wall cut around a window (id "wall:n") share world-anchored UVs so the scan runs on
         // across the cut; whole walls keep their own UVs (unchanged look in rooms without windows).
         const geometry = w.id.includes(":")
@@ -492,25 +678,21 @@ function TexturedWalls({
         addDaylightUv(geometry, ceilingAtlas, i, w.size, CEILING_LIGHT_UV);
         return geometry;
       }),
-    [walls, texture.tileSize, atlas, pictureAtlas, ceilingAtlas]
+    [walls, shown, texture.tileSize, atlas, pictureAtlas, ceilingAtlas]
   );
 
   useEffect(() => {
     return () => {
-      for (const g of geometries) g.dispose();
+      for (const g of geometries) g?.dispose();
     };
   }, [geometries]);
 
   return (
     <>
-      {walls.map((wall, i) => (
-        <mesh
-          key={wall.id}
-          position={wall.position}
-          geometry={geometries[i]}
-          material={material}
-        />
-      ))}
+      {walls.map((wall, i) => {
+        const geometry = geometries[i];
+        return geometry && <mesh key={wall.id} position={wall.position} geometry={geometry} material={material} />;
+      })}
     </>
   );
 }

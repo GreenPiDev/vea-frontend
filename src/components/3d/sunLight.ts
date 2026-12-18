@@ -15,11 +15,14 @@
 // limitation: walls/partitions inside the room still don't block the sun.
 
 import * as THREE from "three";
-import { SUN_IRRADIANCE } from "./sceneLighting";
+import { SKYLIGHT_FROSTED_BLUR, SKYLIGHT_SUN_CLEAR, SKYLIGHT_SUN_FROSTED, SUN_IRRADIANCE } from "./sceneLighting";
 import { PANORAMA_LIGHT } from "./outdoorPanoramaLight";
 import { GLASS_ABSORPTION, buildWindowParts, windowTransmissionMask } from "./windowGeometry";
 import { isTouchPrimaryDevice } from "../../lib/navigationMode";
 import { panoramaToWorld } from "./windowLight";
+import { glassFrontSunWindow, type GlassFront } from "./glassFront";
+import { insideRect, skylightSunMask, type Skylight } from "./skylight";
+import type { FloorRect } from "./balcony";
 import type { WindowOpening } from "./windowOpenings";
 import { SUN_OCCLUDER_FRAGMENT_DECL, setSunReachTest, sunOccluderUniforms, type SunOccluderUniforms } from "./sunOccluders";
 import { bumpDaylightRevision } from "./daylightBake";
@@ -39,12 +42,19 @@ export interface SunWindow {
   origin: THREE.Vector3;
   /** World direction of the opening's local +x (the mask's u axis). */
   uAxis: THREE.Vector3;
+  /** World direction of the mask's v axis: up for a window, +z for a skylight. */
+  vAxis: THREE.Vector3;
+  /** Extent along uAxis / vAxis (m). */
   width: number;
   height: number;
   /** Unit normal into the room. */
   normal: THREE.Vector3;
   /** SUN_MASK_TILE² transmission mask, row 0 = bottom. */
   mask: Float32Array;
+  /** Skylight only: the hole in the low ceiling the ray must also pass (the vault's sides block the rest). */
+  opening?: { rect: FloorRect; y: number };
+  /** Skylight only: share of the sun its glass passes on (a window: 1). sunVisibility() leaves it out. */
+  strength?: number;
 }
 
 export interface SunSetup {
@@ -61,13 +71,36 @@ export function sunTint(elevation: number): [number, number, number] {
   return [1, 0.8 + 0.16 * t, 0.6 + 0.3 * t];
 }
 
-export function sunSetupFor(openings: WindowOpening[], panoramaId: string, rotationY: number): SunSetup {
+export function skylightSunStrength(s: Pick<Skylight, "glass">): number {
+  return s.glass === "frosted" ? SKYLIGHT_SUN_FROSTED : SKYLIGHT_SUN_CLEAR;
+}
+
+export function sunSetupFor(openings: WindowOpening[], panoramaId: string, rotationY: number, skylight?: Skylight, glassFront?: GlassFront): SunSetup {
   const sun = PANORAMA_LIGHT[panoramaId]?.sun;
   if (!sun) return { direction: null, color: [0, 0, 0], windows: [] };
   const direction = panoramaToWorld(sun.phi, sun.elevation, rotationY);
   const tint = sunTint(sun.elevation);
   const color = tint.map((c, i) => c * SUN_IRRADIANCE * (1 - GLASS_ABSORPTION[i])) as [number, number, number];
-  const windows = openings.slice(0, MAX_SUN_WINDOWS).map((o): SunWindow => {
+  // The skylight (then a glass front) goes first: a room full of windows must not push it out of the array. Frosted
+  // glass passes a fainter, blurred sun.
+  const overhead: SunWindow[] = [];
+  if (skylight) {
+    const frosted = skylight.glass === "frosted";
+    const g = skylight.glazing;
+    overhead.push({
+      origin: new THREE.Vector3(g.minX, skylight.glassY, g.minZ),
+      uAxis: new THREE.Vector3(1, 0, 0),
+      vAxis: new THREE.Vector3(0, 0, 1),
+      width: g.maxX - g.minX,
+      height: g.maxZ - g.minZ,
+      normal: new THREE.Vector3(0, -1, 0),
+      mask: skylightSunMask(skylight, direction, SUN_MASK_TILE, frosted ? SKYLIGHT_FROSTED_BLUR : 0),
+      strength: skylightSunStrength(skylight),
+      opening: { rect: skylight.opening, y: skylight.openingY },
+    });
+  }
+  if (glassFront) overhead.push(glassFrontSunWindow(glassFront, direction, SUN_MASK_TILE));
+  const windows = openings.slice(0, MAX_SUN_WINDOWS - overhead.length).map((o): SunWindow => {
     const parts = buildWindowParts(o);
     parts.joinery.dispose();
     parts.hardware?.dispose();
@@ -78,13 +111,14 @@ export function sunSetupFor(openings: WindowOpening[], panoramaId: string, rotat
     return {
       origin,
       uAxis: parts.xAxis.clone(),
+      vAxis: new THREE.Vector3(0, 1, 0),
       width: o.width,
       height: o.height,
       normal: new THREE.Vector3(o.inward[0], 0, o.inward[1]),
       mask: windowTransmissionMask(o, parts, SUN_MASK_TILE),
     };
   });
-  return { direction, color, windows };
+  return { direction, color, windows: [...overhead, ...windows] };
 }
 
 /**
@@ -102,8 +136,12 @@ export function sunVisibility(p: THREE.Vector3, setup: SunSetup): number {
     if (dist <= 0) continue;
     const hit = p.clone().addScaledVector(s, dist / -sd).sub(w.origin);
     const u = hit.dot(w.uAxis) / w.width;
-    const v = hit.y / w.height;
+    const v = hit.dot(w.vAxis) / w.height;
     if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+    if (w.opening && p.y < w.opening.y) {
+      const t = (w.opening.y - p.y) / s.y;
+      if (!insideRect(w.opening.rect, p.x + s.x * t, p.z + s.z * t)) continue;
+    }
     const i = Math.min(Math.floor(u * SUN_MASK_TILE), SUN_MASK_TILE - 1);
     const j = Math.min(Math.floor(v * SUN_MASK_TILE), SUN_MASK_TILE - 1);
     lit += w.mask[j * SUN_MASK_TILE + i];
@@ -133,9 +171,12 @@ function createMaskAtlas(): THREE.DataTexture {
 }
 
 export interface SunLightUniforms {
-  /** Per window, 3 × vec4: (origin, width), (uAxis, height), (normal, tile index). */
+  /** Per window, 4 × vec4: (origin, width), (uAxis, height), (normal, tile index), (vAxis, the skylight's strength; 0 = a window). */
   uSunWindows: { value: THREE.Vector4[] };
   uSunWindowCount: { value: number };
+  /** The skylight's opening in the low ceiling: minX, minZ, maxX, maxZ, and its height. */
+  uSunOpening: { value: THREE.Vector4 };
+  uSunOpeningY: { value: number };
   /** Toward the sun. */
   uSunDir: { value: THREE.Vector3 };
   uSunColor: { value: THREE.Color };
@@ -145,8 +186,10 @@ export interface SunLightUniforms {
 /** Shared like ceilingLightUniforms (furniture materials are cached across rooms). */
 export const sunLightUniforms: SunLightUniforms & SunOccluderUniforms = {
   ...sunOccluderUniforms,
-  uSunWindows: { value: Array.from({ length: MAX_SUN_WINDOWS * 3 }, () => new THREE.Vector4()) },
+  uSunWindows: { value: Array.from({ length: MAX_SUN_WINDOWS * 4 }, () => new THREE.Vector4()) },
   uSunWindowCount: { value: 0 },
+  uSunOpening: { value: new THREE.Vector4() },
+  uSunOpeningY: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uSunColor: { value: new THREE.Color(0, 0, 0) },
   uSunMask: { value: createMaskAtlas() },
@@ -163,9 +206,15 @@ export function setSunLight(setup: SunSetup): void {
   if (n > 0) data.fill(0);
   for (let i = 0; i < n; i++) {
     const w = setup.windows[i];
-    u.uSunWindows.value[i * 3].set(w.origin.x, w.origin.y, w.origin.z, w.width);
-    u.uSunWindows.value[i * 3 + 1].set(w.uAxis.x, w.uAxis.y, w.uAxis.z, w.height);
-    u.uSunWindows.value[i * 3 + 2].set(w.normal.x, w.normal.y, w.normal.z, i);
+    u.uSunWindows.value[i * 4].set(w.origin.x, w.origin.y, w.origin.z, w.width);
+    u.uSunWindows.value[i * 4 + 1].set(w.uAxis.x, w.uAxis.y, w.uAxis.z, w.height);
+    u.uSunWindows.value[i * 4 + 2].set(w.normal.x, w.normal.y, w.normal.z, i);
+    u.uSunWindows.value[i * 4 + 3].set(w.vAxis.x, w.vAxis.y, w.vAxis.z, w.opening ? (w.strength ?? 1) : 0);
+    if (w.opening) {
+      const r = w.opening.rect;
+      u.uSunOpening.value.set(r.minX, r.minZ, r.maxX, r.maxZ);
+      u.uSunOpeningY.value = w.opening.y;
+    }
     const tx = (i % ATLAS_COLS) * SUN_MASK_TILE;
     const ty = Math.floor(i / ATLAS_COLS) * SUN_MASK_TILE;
     for (let y = 0; y < SUN_MASK_TILE; y++) {
@@ -185,8 +234,10 @@ export function setSunLight(setup: SunSetup): void {
 export const SUN_LIGHT_FRAGMENT_DECL = /* glsl */ `
 ${SUN_OCCLUDER_FRAGMENT_DECL}
 #define MAX_SUN_WINDOWS ${MAX_SUN_WINDOWS}
-uniform vec4 uSunWindows[MAX_SUN_WINDOWS * 3];
+uniform vec4 uSunWindows[MAX_SUN_WINDOWS * 4];
 uniform int uSunWindowCount;
+uniform vec4 uSunOpening;
+uniform float uSunOpeningY;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform sampler2D uSunMask;
@@ -197,21 +248,31 @@ vec3 sunLightIrradiance(vec3 p, vec3 n) {
   float lit = 0.0;
   for (int i = 0; i < MAX_SUN_WINDOWS; i++) {
     if (i >= uSunWindowCount) break;
-    vec4 a = uSunWindows[i * 3];
-    vec4 b = uSunWindows[i * 3 + 1];
-    vec4 c = uSunWindows[i * 3 + 2];
+    vec4 a = uSunWindows[i * 4];
+    vec4 b = uSunWindows[i * 4 + 1];
+    vec4 c = uSunWindows[i * 4 + 2];
+    vec4 v = uSunWindows[i * 4 + 3];
     float sd = dot(uSunDir, c.xyz);
     if (sd >= -1e-4) continue;
     float dist = dot(p - a.xyz, c.xyz);
     if (dist <= 0.0) continue;
     float t = dist / -sd;
     vec3 h = p + uSunDir * t - a.xyz;
-    vec2 uv = vec2(dot(h, b.xyz) / a.w, h.y / b.w);
+    vec2 uv = vec2(dot(h, b.xyz) / a.w, dot(h, v.xyz) / b.w);
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) continue;
+    float pass = v.w > 0.0 ? v.w : 1.0;
+    if (v.w > 0.0 && p.y < uSunOpeningY) {
+      // Edge of the low ceiling: soft by the sun's disc over the distance to it.
+      float s = (uSunOpeningY - p.y) / uSunDir.y;
+      vec2 q = p.xz + uSunDir.xz * s;
+      float inside = min(min(q.x - uSunOpening.x, uSunOpening.z - q.x), min(q.y - uSunOpening.y, uSunOpening.w - q.y));
+      float soft = max(s * ${(SUN_ANGULAR_DIAMETER / 2).toFixed(5)}, 0.005);
+      pass *= smoothstep(-soft, soft, inside);
+    }
     vec2 tile = vec2(mod(c.w, ${ATLAS_COLS.toFixed(1)}), floor(c.w / ${ATLAS_COLS.toFixed(1)}));
     float texel = max(a.w, b.w) / ${SUN_MASK_TILE.toFixed(1)};
     float lod = clamp(log2(max(t * ${SUN_ANGULAR_DIAMETER} / texel, 1.0)), 0.0, ${MAX_SUN_MASK_LOD.toFixed(1)});
-    lit += textureLod(uSunMask, (tile + uv) / vec2(${ATLAS_COLS.toFixed(1)}, ${ATLAS_ROWS.toFixed(1)}), lod).r;
+    lit += pass * textureLod(uSunMask, (tile + uv) / vec2(${ATLAS_COLS.toFixed(1)}, ${ATLAS_ROWS.toFixed(1)}), lod).r;
   }
   if (lit <= 0.0) return vec3(0.0);
   return min(lit, 1.0) * sunOccluderVisibility(p, uSunDir) * cosN * uSunColor;

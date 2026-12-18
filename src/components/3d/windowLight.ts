@@ -191,7 +191,26 @@ export function setWindowLights(lights: WindowLight[]): void {
   windowLightUniforms.uWindowCount.value = n;
 }
 
-export const WINDOW_LIGHT_FRAGMENT_DECL = /* glsl */ `
+/**
+ * The skylight's light on live surfaces (paintings, furniture, labels). One that stands under the opening has part
+ * of it behind its own plane; the plain formula would subtract that part and come out near black. Instead of
+ * clipping the polygon per fragment, the usual sphere stand-in for horizon clipping (as in LTC area lights).
+ * windowEdge() already carries a 1/2π (see there), so −Σ is the form factor and the result is scaled to match.
+ */
+const SKYLIGHT_FORM_LIVE_GLSL = /* glsl */ `
+float skylightForm(vec3 p, vec3 n, int i) {
+  vec3 v0 = normalize(uWindowCorners[i * 4] - p);
+  vec3 v1 = normalize(uWindowCorners[i * 4 + 1] - p);
+  vec3 v2 = normalize(uWindowCorners[i * 4 + 2] - p);
+  vec3 v3 = normalize(uWindowCorners[i * 4 + 3] - p);
+  vec3 f = (windowEdge(v0, v1) + windowEdge(v1, v2) + windowEdge(v2, v3) + windowEdge(v3, v0)) * -1.0;
+  float len = length(f);
+  return 0.5 * max((len * len + dot(f, n)) / (len + 1.0), 0.0);
+}
+`;
+
+/** `skylight` defines skylightForm() — the bake passes the exact one with the partitions' shadows. */
+export const windowLightDecl = (skylight = SKYLIGHT_FORM_LIVE_GLSL) => /* glsl */ `
 #define MAX_WINDOW_LIGHTS ${MAX_WINDOW_LIGHTS}
 uniform vec3 uWindowCorners[MAX_WINDOW_LIGHTS * 4];
 uniform vec3 uWindowRadiance[MAX_WINDOW_LIGHTS];
@@ -199,7 +218,9 @@ uniform vec3 uWindowNormal[MAX_WINDOW_LIGHTS];
 uniform int uWindowCount;
 
 // Edge term θ·(a×b)/|a×b| of Lambert's polygon formula without acos/length: Heitz et al. 2017's cubic fit of
-// θ/sin θ (LTC area lights, error < 0.1 %) — the exact version cost 4 acos + 4 sqrt per window per fragment.
+// θ/sin θ (LTC area lights, error < 0.1 %; that fit is of θ/(2π·sin θ), so all GLSL daylight is 1/2π of what the
+// CPU mirrors return. Found 2026-12-18; every gain was tuned by eye with it, so "fixing" it here would make all
+// windowed rooms 6× brighter — retune the gains together if ever touched) — the exact version cost 4 acos + 4 sqrt per window per fragment.
 vec3 windowEdge(vec3 a, vec3 b) {
   float x = dot(a, b);
   float y = abs(x);
@@ -208,12 +229,19 @@ vec3 windowEdge(vec3 a, vec3 b) {
   return cross(a, b) * thetaOverSin;
 }
 
+${skylight}
+
 vec3 windowLightIrradiance(vec3 p, vec3 n) {
   vec3 e = vec3(0.0);
   for (int i = 0; i < MAX_WINDOW_LIGHTS; i++) {
     if (i >= uWindowCount) break;
     vec3 c0 = uWindowCorners[i * 4];
     if (dot(p - c0, uWindowNormal[i]) <= 0.0) continue;
+    // The only emitter facing down is the skylight.
+    if (uWindowNormal[i].y < -0.5) {
+      e += skylightForm(p, n, i) * uWindowRadiance[i];
+      continue;
+    }
     vec3 v0 = normalize(c0 - p);
     vec3 v1 = normalize(uWindowCorners[i * 4 + 1] - p);
     vec3 v2 = normalize(uWindowCorners[i * 4 + 2] - p);
@@ -224,3 +252,5 @@ vec3 windowLightIrradiance(vec3 p, vec3 n) {
   return e;
 }
 `;
+
+export const WINDOW_LIGHT_FRAGMENT_DECL = windowLightDecl();

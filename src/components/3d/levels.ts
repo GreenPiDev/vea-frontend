@@ -31,7 +31,7 @@ export interface LevelNav {
   slab: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
 }
 
-export function levelNav(layout: Pick<RoomLayout, "colliders" | "walls" | "windows" | "levels" | "mezzanine">): LevelNav {
+export function levelNav(layout: Pick<RoomLayout, "colliders" | "walls" | "windows" | "levels" | "mezzanine" | "glassFront">): LevelNav {
   if (layout.levels && layout.mezzanine) {
     return { levels: layout.levels, stair: layout.mezzanine.stair, blockers: mezzanineBlockers(layout.mezzanine), slab: layout.mezzanine.rect };
   }
@@ -234,6 +234,23 @@ export function walkableLevelPoint(
   if (nav.stair && stairT(nav.stair, hit.p.x, hit.p.z) !== null) return null;
   if (nav.levels[hit.level].colliders.some((box) => inside(hit.p, box))) return null;
   return { ...hit.p, level: hit.level };
+}
+
+/** Steps forward tried on standing up (m); the long ones are for big pieces, whose colliders grow when turned. */
+const STAND_CLEARANCE_STEPS = [0.9, 0.6, 0.3, 1.3, 1.8, 2.4, 3];
+
+/**
+ * Where a visitor getting up from a seat at `from` ends up, or null when they can stay. A seat is inside its own
+ * piece's collider: left there, every move would be rejected and the visitor trapped. They step the way they were
+ * facing, to the first free spot — never through a wall, however far that is.
+ */
+export function standUpPoint(nav: LevelNav, from: FloorPoint, level: number, forward: FloorPoint): FloorPoint | null {
+  if (!collidesOnLevel(nav, from.x, from.z, level)) return null;
+  for (const step of STAND_CLEARANCE_STEPS) {
+    const to = { x: from.x + forward.x * step, z: from.z + forward.z * step };
+    if (!collidesOnLevel(nav, to.x, to.z, level) && hasWallLineOfSight(from, to, nav.levels[level].walls)) return to;
+  }
+  return null;
 }
 
 function hasWallLineOfSight(a: FloorPoint, b: FloorPoint, walls: ColliderBox[]): boolean {

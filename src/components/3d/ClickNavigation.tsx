@@ -14,7 +14,8 @@ import {
   estimateLookVelocity,
   computeArtworkViewpoint,
   pickWallTarget,
-  wallBoxes,
+  hasLineOfSight,
+  sightBoxes,
   type ArtworkViewpoint,
   type FloorPoint,
   type LookSample,
@@ -116,7 +117,7 @@ export default function ClickNavigation({ navigation, movementLocked, onArtworkC
       }),
     [artworks, nav, aspect]
   );
-  const walls = useMemo(() => wallBoxes(layout), [layout]);
+  const walls = useMemo(() => sightBoxes(layout), [layout]);
 
   const markersRef = useRef<THREE.InstancedMesh>(null);
   const hoverRef = useRef<THREE.Mesh>(null);
@@ -330,8 +331,9 @@ export default function ClickNavigation({ navigation, movementLocked, onArtworkC
         startViewpointWalk(navigation, nav, here, hit.marker);
       } else if (hit.walkable) {
         const dest = { x: hit.walkable.x, z: hit.walkable.z };
-        // Same level: the plain straight walk. The other level: routed over the stair.
-        if (hit.walkable.level === here.level) startDirectWalk(navigation, dest);
+        // Same level: the plain straight walk. The other level (over the stair) or the other side of a glass front
+        // (through its door): routed.
+        if (hit.walkable.level === here.level && hasLineOfSight(here, dest, nav.levels[here.level].walls)) startDirectWalk(navigation, dest);
         else startLevelRouteWalk(navigation, nav, here, hit.walkable, null);
         destTarget.current = navigation.target;
         destY.current = nav.levels[hit.walkable.level].y;

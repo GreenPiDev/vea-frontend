@@ -21,6 +21,7 @@ import type { Exhibition, ExhibitionTheme } from "./exhibitions";
 import type { FurnitureDef } from "./furniture";
 import type { SeatSpot } from "./seating";
 import {
+  WALL_THICKNESS,
   buildCustomRoomLayout,
   buildRoomLayout,
   placeArtworksAlongWall,
@@ -35,6 +36,10 @@ import type { MezzanineData } from "../../lib/api/domains/exhibitionTemplates";
 import { buildableMezzanine, mezzanineGroundRules, mezzanineSpecFor, mezzanineWallRuns, MEZZ_RUN_SUFFIX } from "./mezzanineTemplate";
 import { resolveStair } from "./mezzanine";
 import type { FloorRect } from "./balcony";
+import { builtinFurnitureDef } from "./builtinFurniture";
+import { partitionRuns, type Partition, type PartitionSpec } from "./partitions";
+import type { GlassFrontSpec, GlassFrontWall } from "./glassFront";
+import type { SkylightSpec } from "./skylight";
 import i18n from "../../lib/i18n";
 import { artworkDisplaySize } from "./artworkDisplayScale";
 
@@ -63,7 +68,7 @@ function resolveFurniture(
   const renderList: Exhibition["furniture"] = [];
   const seats: SeatSpot[] = [];
   for (const placement of placements ?? []) {
-    const def = catalog.find((f) => f.id === placement.furnitureId);
+    const def = builtinFurnitureDef(placement.furnitureId) ?? catalog.find((f) => f.id === placement.furnitureId);
     if (!def) continue;
     const r = mezzanine?.rect;
     const onSlab = placement.level === 1 && !!r && placement.x > r.minX && placement.x < r.maxX && placement.z > r.minZ && placement.z < r.maxZ;
@@ -85,13 +90,18 @@ function resolveFurniture(
       round: def.round,
     });
     if (def.isSeating) {
-      seats.push({
-        id: String(colliderInputs.length - 1),
-        x: placement.x,
-        z: placement.z,
-        rotationY: placement.rotationY,
-        ...(onSlab ? { y } : {}),
-      });
+      const piece = String(colliderInputs.length - 1);
+      const cos = Math.cos(placement.rotationY);
+      const sin = Math.sin(placement.rotationY);
+      (def.seats ?? [{ x: 0, z: 0, rotationY: 0 }]).forEach((s, i) =>
+        seats.push({
+          id: def.seats ? `${piece}-${i}` : piece,
+          x: placement.x + s.x * cos + s.z * sin,
+          z: placement.z - s.x * sin + s.z * cos,
+          rotationY: placement.rotationY + s.rotationY,
+          ...(onSlab ? { y } : {}),
+        })
+      );
     }
   }
   return { colliderInputs, renderList, seats };
@@ -128,11 +138,13 @@ function toRenderableArtwork(
   link: ApiExhibitionArtwork,
   exhibitionId: string,
   placement: ReturnType<typeof placeArtworksAlongWall>[number],
-  floorY = 0
+  floorY = 0,
+  hung: Pick<Artwork, "partition" | "stretcher"> = {}
 ): Artwork {
   const { artwork } = link;
   return {
     ...(floorY ? { floorY } : {}),
+    ...hung,
     id: link.id,
     title: artwork.title,
     artist: artwork.artistDisplayName || artwork.artistProfile?.displayName || i18n.t("artworkUnknownArtist"),
@@ -169,6 +181,8 @@ interface RunRule {
   ceiling?: number;
   floorY?: number;
   blocked?: WallSpan[];
+  /** The run is a face of a free-standing wall. */
+  partition?: Artwork["partition"];
 }
 
 /**
@@ -190,7 +204,9 @@ function placeAll(
   exhibitionId: string,
   /** The room's resolved windows — artworks are kept off them (placeArtworksAlongWall's blocked spans). */
   openings: WindowOpening[] = [],
-  rules: Map<string, RunRule> = new Map()
+  rules: Map<string, RunRule> = new Map(),
+  /** The room's way of stretching unframed works (RoomLook.canvas). */
+  stretcher?: Artwork["stretcher"]
 ): Artwork[] {
   const artworks: Artwork[] = [];
   for (const run of runs) {
@@ -201,6 +217,7 @@ function placeAll(
     // A mezzanine run shares its wall's windows, but only those reaching above the slab.
     const wallId = run.id.endsWith(MEZZ_RUN_SUFFIX) ? run.id.slice(0, -MEZZ_RUN_SUFFIX.length) : run.id;
     const wallOpenings = floorY ? openings.filter((o) => o.sill + o.height > floorY) : openings;
+    const hung = { ...(rule.partition ? { partition: rule.partition } : {}), ...(stretcher ? { stretcher } : {}) };
     const placements = placeArtworksAlongWall(
       run,
       rule.ceiling ?? wallHeight,
@@ -211,13 +228,15 @@ function placeAll(
       })),
       [...openingSpansOnWall(wallId, wallOpenings), ...(rule.blocked ?? [])]
     );
-    links.forEach((link, i) => artworks.push(toRenderableArtwork(link, exhibitionId, placements[i], floorY)));
+    links.forEach((link, i) => artworks.push(toRenderableArtwork(link, exhibitionId, placements[i], floorY, hung)));
   }
   return artworks;
 }
 
 /** The user only picks 3 flat colors + optional textures (panel/ExhibitionForm.tsx); everything else (roughness, fog/background/ambient/spot colors, hemisphere) is a fixed/derived value tuned for a neutral, gallery-appropriate look — same formula the retired local-demo ExhibitionBuilder.tsx used to compute inline. Keep this in sync with ExhibitionForm.tsx if the picked-color set ever changes. */
-function buildCustomTheme(config: CustomSceneConfig): ExhibitionTheme {
+export function buildTemplateTheme(
+  config: Pick<CustomSceneConfig, "wallColor" | "floorColor" | "ceilingColor" | "textureIds">
+): ExhibitionTheme {
   return {
     wallColor: config.wallColor,
     wallRoughness: 0.85,
@@ -264,8 +283,13 @@ function backendTemplateWallRuns(template: ApiExhibitionTemplate): (WallRunGeome
   }
   const size: [number, number] = [template.roomShape.width, template.roomShape.depth];
   const mezz = templateMezzanine(template);
-  // The mezzanine's own walls come after the room's four, numbered on from them (ExhibitionBlueprint).
-  return [...templateWallRuns(size), ...(mezz ? mezzanineWallRuns(mezz, size) : [])];
+  // The mezzanine's own walls come after the room's four, then the free-standing ones — numbered on from them
+  // (ExhibitionBlueprint uses the same order).
+  return [
+    ...templateWallRuns(size).filter((run) => run.id !== templateGlassFront(template)?.wallId),
+    ...(mezz ? mezzanineWallRuns(mezz, size) : []),
+    ...templatePartitions(template).flatMap((p) => partitionRuns(p, WALL_THICKNESS)),
+  ];
 }
 
 /** A rectangle template's mezzanine, when it has one that fits its room (stale data is ignored, never fatal). */
@@ -275,10 +299,37 @@ export function templateMezzanine(template: ApiExhibitionTemplate): MezzanineDat
   return buildableMezzanine(roomShape.mezzanine, [roomShape.width, roomShape.depth], template.wallHeight) ? roomShape.mezzanine : undefined;
 }
 
-/** Hanging rules of a backend template's wall runs (empty without a mezzanine). */
+/** A rectangle template's glass front, unless a mezzanine rules it out. */
+export function templateGlassFront(template: ApiExhibitionTemplate): GlassFrontSpec | undefined {
+  return template.roomShape.kind === "rectangle" && !templateMezzanine(template) ? template.roomShape.glassFront : undefined;
+}
+
+/** A rectangle template's free-standing walls as they stand in its room (clamped; misfits dropped). */
+export function templatePartitions(template: Pick<ApiExhibitionTemplate, "roomShape" | "wallHeight">): Partition[] {
+  const { roomShape, wallHeight } = template;
+  if (roomShape.kind !== "rectangle" || !roomShape.partitions?.length) return [];
+  if (roomShape.mezzanine && buildableMezzanine(roomShape.mezzanine, [roomShape.width, roomShape.depth], wallHeight)) return [];
+  return fittedPartitions([roomShape.width, roomShape.depth], wallHeight, roomShape.partitions, roomShape.spawn);
+}
+
+/** `specs` as they stand in a rectangle room: the panel's editor settles its walls with this too. */
+export function fittedPartitions(size: [number, number], wallHeight: number, specs: PartitionSpec[], spawn?: SpawnOverride): Partition[] {
+  return buildRoomLayout(size, wallHeight, undefined, undefined, undefined, undefined, spawn, undefined, specs).partitions ?? [];
+}
+
+/** Hanging rules of a backend template's mezzanine and free-standing wall runs (empty without either). */
 function templateRunRules(template: ApiExhibitionTemplate): Map<string, RunRule> {
   const mezz = templateMezzanine(template);
-  if (!mezz || template.roomShape.kind !== "rectangle") return new Map();
+  if (!mezz || template.roomShape.kind !== "rectangle") {
+    return new Map(
+      templatePartitions(template).flatMap((p) =>
+        partitionRuns(p, WALL_THICKNESS).map((run): [string, RunRule] => [
+          run.id,
+          { ceiling: p.height, partition: { top: p.height, from: run.start, to: run.end } },
+        ])
+      )
+    );
+  }
   return mezzanineRunRules(mezz, [template.roomShape.width, template.roomShape.depth], template.wallHeight);
 }
 
@@ -319,6 +370,11 @@ export interface BlueprintLayout {
    * lines), and the mezzanine-level wall runs (`<wall>@mezz`, numbered after `wallRuns`).
    */
   mezzanine?: BlueprintMezzanine;
+  /** Free-standing walls and their faces' runs (numbered after every other wall), and the skylight's opening. */
+  partitions?: { walls: Partition[]; runs: (WallRunGeometry & { id: string })[] };
+  skylight?: FloorRect;
+  /** The wall that is a glass front (it has no run). */
+  glassFront?: GlassFrontWall;
 }
 
 export interface BlueprintMezzanine {
@@ -358,7 +414,7 @@ function resolveBlueprintFurniture(
 ): BlueprintFurniturePiece[] {
   const pieces: BlueprintFurniturePiece[] = [];
   for (const placement of placements ?? []) {
-    const def = catalog.find((f) => f.id === placement.furnitureId);
+    const def = builtinFurnitureDef(placement.furnitureId) ?? catalog.find((f) => f.id === placement.furnitureId);
     if (!def) continue;
     pieces.push({
       x: placement.x,
@@ -378,6 +434,11 @@ function resolveBlueprintFurniture(
  * below is arbitrary (1) since none of the x/z values this reads depend on it,
  * only the unused ceiling/collider math does.
  */
+/** Windows on the wall a glass front replaces are ignored. */
+function glassFrontWindows<T extends { wallId: string }>(windows: T[] | undefined, front: GlassFrontSpec | undefined): T[] | undefined {
+  return front ? windows?.filter((w) => w.wallId !== front.wallId) : windows;
+}
+
 // Exported (beyond blueprintForSceneConfig's own use) so CeilingLightEditor.tsx's
 // callers (ExhibitionTemplateForm.tsx/ExhibitionForm.tsx) can render a live
 // floor-plan preview of the *in-progress*, not-yet-saved room shape the curator
@@ -388,22 +449,27 @@ export function rectangleBlueprint(
   furniture: BlueprintFurniturePiece[] = [],
   windowPlacements?: WindowPlacementData[],
   mezzanine?: MezzanineData,
-  spawn?: SpawnOverride
+  spawn?: SpawnOverride,
+  /** Drawn only without a mezzanine, as in 3D. */
+  extras: { wallHeight?: number; partitions?: PartitionSpec[]; skylight?: SkylightSpec; glassFront?: GlassFrontSpec } = {}
 ): BlueprintLayout {
   const [W, D] = roomSize;
-  const { playerStart, playerStartYaw, windows } = buildRoomLayout(
+  const { playerStart, playerStartYaw, windows, skylight } = buildRoomLayout(
     roomSize,
     BLUEPRINT_WALL_HEIGHT,
     undefined,
     undefined,
-    windowPlacements,
+    glassFrontWindows(windowPlacements, mezzanine ? undefined : extras.glassFront),
     undefined,
-    spawn
+    spawn,
+    mezzanine ? undefined : extras.skylight
   );
+  const glassFront = mezzanine ? undefined : extras.glassFront?.wallId;
+  const partitions = mezzanine || !extras.partitions?.length ? [] : fittedPartitions(roomSize, extras.wallHeight ?? BLUEPRINT_WALL_HEIGHT, extras.partitions, spawn);
   return {
     cells: null,
     bounds: { minX: -W / 2, maxX: W / 2, minZ: -D / 2, maxZ: D / 2 },
-    wallRuns: templateWallRuns(roomSize),
+    wallRuns: templateWallRuns(roomSize).filter((run) => run.id !== glassFront),
     // rotate() is clockwise in SVG; yaw's convention (0 = -Z/"up" in this
     // top-down mapping, increasing toward +X/"east") is the opposite
     // sense, hence the negation — see SpawnOverride's yaw doc comment.
@@ -411,6 +477,9 @@ export function rectangleBlueprint(
     furniture,
     windows: windows ?? [],
     ...(mezzanine ? { mezzanine: blueprintMezzanine(mezzanine, roomSize) } : {}),
+    ...(partitions.length ? { partitions: { walls: partitions, runs: partitions.flatMap((p) => partitionRuns(p, WALL_THICKNESS)) } } : {}),
+    ...(skylight ? { skylight: skylight.opening } : {}),
+    ...(glassFront ? { glassFront } : {}),
   };
 }
 
@@ -449,7 +518,12 @@ export function blueprintForSceneConfig(
     const furniture = resolveBlueprintFurniture(resolvedTemplate.roomShape.furniture, furnitureCatalog);
     const { roomShape } = resolvedTemplate;
     return roomShape.kind === "rectangle"
-      ? rectangleBlueprint([roomShape.width, roomShape.depth], furniture, roomShape.windows, templateMezzanine(resolvedTemplate), roomShape.spawn)
+      ? rectangleBlueprint([roomShape.width, roomShape.depth], furniture, roomShape.windows, templateMezzanine(resolvedTemplate), roomShape.spawn, {
+          wallHeight: resolvedTemplate.wallHeight,
+          partitions: roomShape.partitions,
+          skylight: roomShape.skylight,
+          glassFront: roomShape.glassFront,
+        })
       : customBlueprint(roomShape.cells, resolvedTemplate.wallHeight, roomShape.spawn, furniture, roomShape.windows);
   }
   return customBlueprint(config.cells, config.wallHeight, config.spawn, [], config.windows);
@@ -477,7 +551,15 @@ export function adaptApiExhibition(exhibition: ApiExhibition, furnitureCatalog: 
     return exhibitionFromBackendTemplate(
       backendTemplate,
       { id: exhibition.id, name: exhibition.title },
-      placeAll(runs, backendTemplate.wallHeight, byWall, exhibition.id, templateOpenings(backendTemplate), templateRunRules(backendTemplate)),
+      placeAll(
+        runs,
+        backendTemplate.wallHeight,
+        byWall,
+        exhibition.id,
+        templateOpenings(backendTemplate),
+        templateRunRules(backendTemplate),
+        backendTemplate.roomShape.kind === "rectangle" ? backendTemplate.roomShape.look?.canvas : undefined
+      ),
       furnitureCatalog
     );
   }
@@ -499,7 +581,7 @@ export function adaptApiExhibition(exhibition: ApiExhibition, furnitureCatalog: 
     customLayout: layout,
     outdoor: config.outdoor,
     artworks: placeAll(wallRuns, config.wallHeight, byWall, exhibition.id, layout.windows),
-    theme: buildCustomTheme(config),
+    theme: buildTemplateTheme(config),
   };
 }
 
@@ -538,7 +620,18 @@ function exhibitionFromBackendTemplate(
   const windows = backendTemplate.roomShape.windows;
   const lightsOn = backendTemplate.roomShape.ceilingLightsEnabled !== false;
   if (backendTemplate.roomShape.kind === "rectangle") {
-    const { width, depth, ceilingLights, spawn } = backendTemplate.roomShape;
+    const { width, depth, ceilingLights, spawn, skylight, partitions, glassFront, artworkLighting, look } = backendTemplate.roomShape;
+    const { wallTextureTint, wallPanels, baseboardColor } = look ?? {};
+    const room = {
+      ...base,
+      theme: {
+        ...base.theme,
+        ...(wallTextureTint ? { wallTextureTint } : {}),
+        ...(wallPanels ? { wallPanels } : {}),
+        ...(baseboardColor ? { baseboardColor } : {}),
+      },
+      ...(artworkLighting ? { artworkLighting } : {}),
+    };
     // Rectangle templates normally render via roomSize alone (Scene.tsx computes
     // the layout at render time via buildRoomLayout) — but that call site has no
     // way to pass curator-placed ceiling lights/furniture through, so when either
@@ -546,7 +639,7 @@ function exhibitionFromBackendTemplate(
     // `customLayout` field a custom-shaped room already uses (Scene.tsx's
     // `customLayout ?? buildRoomLayout(...)` fallback picks it up with no further
     // changes needed).
-    if (!lightsOn || ceilingLights?.length || colliderInputs.length || windows?.length || mezz || spawn) {
+    if (!lightsOn || ceilingLights?.length || colliderInputs.length || windows?.length || mezz || spawn || skylight || partitions?.length || glassFront) {
       const layout = buildRoomLayout(
         [width, depth],
         backendTemplate.wallHeight,
@@ -554,11 +647,14 @@ function exhibitionFromBackendTemplate(
         colliderInputs,
         windows,
         mezzSpec,
-        spawn
+        spawn,
+        skylight,
+        partitions,
+        glassFront
       );
-      return { ...base, customLayout: lightsOn ? layout : withHiddenCeilingFixtures(layout) };
+      return { ...room, customLayout: lightsOn ? layout : withHiddenCeilingFixtures(layout) };
     }
-    return { ...base, roomSize: [width, depth] };
+    return { ...room, roomSize: [width, depth] };
   }
   const { layout } = buildCustomRoomLayout(
     backendTemplate.roomShape.cells,

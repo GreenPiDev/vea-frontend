@@ -19,6 +19,7 @@ import type { WallSegment } from "./galleryLayout";
 import { isTouchPrimaryDevice } from "../../lib/navigationMode";
 import { buildDaylightAtlas, createDaylightTarget, rectUv, type DaylightAtlas } from "./daylightBake";
 import { CEILING_LIGHT_VECTOR_GLSL, CEILING_ONLY_FRAGMENT_DECL, ceilingLightUniforms } from "./ceilingLight";
+import { PARTITION_FRAGMENT_DECL, PARTITION_LAMP_GLSL, partitionUniforms } from "./partitionLight";
 import type { AtlasBakeShader } from "./DaylightBaker";
 
 /** Texel size (m) on floor, walls and ceiling. */
@@ -66,6 +67,8 @@ export function createCeilingLightBake(
 export const CEILING_LIGHT_BAKE: AtlasBakeShader = {
   fragmentShader: /* glsl */ `
 ${CEILING_ONLY_FRAGMENT_DECL}
+${PARTITION_FRAGMENT_DECL}
+${PARTITION_LAMP_GLSL}
 ${CEILING_LIGHT_VECTOR_GLSL}
 varying vec3 vBakeWorld;
 varying vec3 vBakeNormal;
@@ -73,7 +76,7 @@ void main() {
   gl_FragColor = vec4(ceilingLightVector(vBakeWorld, normalize(vBakeNormal)), 1.0);
 }
 `,
-  uniforms: ceilingLightUniforms as unknown as Record<string, THREE.IUniform>,
+  uniforms: { ...ceilingLightUniforms, ...partitionUniforms } as unknown as Record<string, THREE.IUniform>,
 };
 
 // --- Room-surface lookup (roomAoMaterial.ts, ROOM_CEILING_BAKED) --------------------------------------------

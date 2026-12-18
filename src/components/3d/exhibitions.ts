@@ -5,6 +5,8 @@
 
 import type { Artwork } from "./artworks";
 import type { RoomLayout } from "./galleryLayout";
+import type { WallPanels } from "./wallPanels";
+import type { ArtworkLighting } from "./trackLight";
 import type { SeatSpot } from "./seating";
 
 export interface ExhibitionTheme {
@@ -26,6 +28,12 @@ export interface ExhibitionTheme {
   floorTextureId?: string;
   wallTextureId?: string;
   ceilingTextureId?: string;
+  /** Multiplies the wall scan's colour (e.g. the same concrete, darker). Only with `wallTextureId`; `wallColor` should match the result. */
+  wallTextureTint?: string;
+  /** Vertical panel joints on the room's walls (wallPanels.ts). */
+  wallPanels?: WallPanels;
+  /** Skirting colour; omitted = the wall's own, a shade darker. */
+  baseboardColor?: string;
 }
 
 /** Raw builder state needed to reopen a custom exhibition for editing. */
@@ -65,6 +73,8 @@ export interface Exhibition {
   seats?: SeatSpot[];
   /** View through the windows (outdoorPanoramas.ts id). Only used when the layout has windows; defaults to the garden. */
   outdoor?: { panoramaId: string; /** Turns the view (and its sun) around the vertical axis, radians. */ rotationY?: number };
+  /** What lights the paintings (trackLight.ts). Omitted = a picture lamp on each. */
+  artworkLighting?: ArtworkLighting;
   /** Original builder inputs, kept so the exhibition can be reopened and edited. */
   builderSource?: CustomExhibitionSource;
 }

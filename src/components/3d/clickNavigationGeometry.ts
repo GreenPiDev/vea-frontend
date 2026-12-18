@@ -4,6 +4,7 @@
 // Everything works on the floor plane (x/z): walls are full height, so "can the visitor see this floor
 // point" and "can they walk there in a straight line" both reduce to 2D segment-vs-box tests.
 
+import { glassFrontBarriers } from "./glassFront";
 import type { Artwork as ArtworkData } from "./artworks";
 import { EYE_HEIGHT, PLAYER_RADIUS, type ColliderBox, type RoomLayout } from "./galleryLayout";
 import { balconyGeometries, doorLeafColliders, railingColliders, solidWallBoxes } from "./balcony";
@@ -105,8 +106,22 @@ export function collides(x: number, z: number, colliders: ColliderBox[], radius 
  * Open at balcony doors; balcony railings count as walls here, so the ground beyond them (the panorama) is
  * never a floor point to walk to (balcony.ts).
  */
-export function wallBoxes(layout: Pick<RoomLayout, "walls" | "windows">): ColliderBox[] {
-  return [...solidWallBoxes(layout.walls, layout.windows), ...doorLeafColliders(layout.windows), ...railingColliders(balconyGeometries(layout.windows))];
+export function wallBoxes(layout: Pick<RoomLayout, "walls" | "windows" | "glassFront">): ColliderBox[] {
+  const front = layout.glassFront && glassFrontBarriers(layout.glassFront);
+  return [...opaqueBoxes(layout), ...(front ? [...front.glass, ...front.edges] : [])];
+}
+
+function opaqueBoxes({ walls, windows, glassFront }: Pick<RoomLayout, "walls" | "windows" | "glassFront">): ColliderBox[] {
+  const solid = glassFront ? walls.filter((w) => w.id !== glassFront.wallId) : walls;
+  return [...solidWallBoxes(solid, windows), ...doorLeafColliders(windows), ...railingColliders(balconyGeometries(windows))];
+}
+
+/**
+ * wallBoxes() for pointing at things: a glass front is seen through, so the terrace can be clicked from inside the room
+ * and the room from the terrace. The way there goes through its door (a routed walk).
+ */
+export function sightBoxes(layout: Pick<RoomLayout, "walls" | "windows" | "glassFront">): ColliderBox[] {
+  return [...opaqueBoxes(layout), ...(layout.glassFront ? glassFrontBarriers(layout.glassFront).edges : [])];
 }
 
 /** Parameter t ∈ [0, 1] where segment a→b first enters `box` (slab method), or null if it never does. */

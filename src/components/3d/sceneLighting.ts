@@ -91,6 +91,8 @@ export const DAYLIGHT_DESATURATION = 0.4;
  * pale wall hit square-on just past the bloom threshold, so the brightest patches glow faintly like real ones.
  */
 export const SUN_IRRADIANCE = 8;
+/** Direct sun through a glass front (glassFront.ts), × SUN_IRRADIANCE: a whole wall of it at full strength would drown the works. */
+export const GLASS_FRONT_SUN = 0.5;
 /** Average reflectance of a gallery room's surfaces for the daylight fill (daylightBounce.ts, split-flux). */
 export const DAYLIGHT_AVG_REFLECTANCE = 0.5;
 /** Share of the split-flux estimate actually added (furniture, frames and dark floors absorb more than ρ says). */
@@ -130,3 +132,44 @@ export const CEILING_PANEL_MAX_SPOT_EQUIVALENT = 2;
 export const CEILING_PANEL_EMISSIVE_INTENSITY = 1.3;
 /** Panel brightness in the env map (reflections on glossy floors). */
 export const ENV_CEILING_PANEL_INTENSITY_SCALE = 0.4;
+
+// Skylights (skylightLight.ts).
+/**
+ * Radiance of a skylight's bare glass on a clear day. Through a 12 × 8 m opening with a cove it leaves ~1.8 on
+ * the floor by the CPU formula, ~0.3 on screen (windowEdge() in windowLight.ts carries a 1/2π; the beams and the
+ * darker cove take their share) — above a ceiling fixture's pool (CEILING_LIGHT_FLOOR_IRRADIANCE), so the room reads as daylit, while
+ * a picture-lit canvas (~4–5) stays the brightest thing on the walls.
+ */
+export const SKYLIGHT_RADIANCE = 1.9;
+/** Frosted glass: colour of the light it casts (close to neutral, so the art's colours stay true) … */
+export const SKYLIGHT_FROSTED_COLOR: [number, number, number] = [0.97, 0.99, 1.06];
+/** … and how the pane itself looks: a soft blue-white, under the bloom threshold (linear RGB). */
+export const SKYLIGHT_FROSTED_GLOW: [number, number, number] = [0.5, 0.56, 0.9];
+/** Overhead sky luminance (panorama data) that counts as a clear day. */
+export const SKYLIGHT_REFERENCE_SKY = 0.25;
+/** Pulls a real sky's light toward grey: a deep blue zenith would tint the whole room. */
+export const SKYLIGHT_DESATURATION = 0.75;
+/** Clear glass, × SKYLIGHT_RADIANCE: a well shows all of it, where a cove's narrower pane needs the full value. */
+export const SKYLIGHT_CLEAR_SCALE = 0.75;
+/**
+ * Direct sun through a skylight, × SUN_IRRADIANCE. A window's patch is a small accent; a skylight's covers half the
+ * floor, on top of the sky light — at full strength it blew out and outshone the art (user feedback 2026-12-18).
+ */
+export const SKYLIGHT_SUN_CLEAR = 0.3;
+/** Frosted glass lets a faint, blurred sun through: the lattice draws a soft shadow on the floor. */
+export const SKYLIGHT_SUN_FROSTED = 0.17;
+/** How far frosted glass smears the beams' shadows (m). */
+export const SKYLIGHT_FROSTED_BLUR = 0.1;
+/**
+ * The low ceiling band's bounce light from a skylight, × the first-bounce estimate. Above CEILING_BOUNCE_SCALE (0.75)
+ * because daylight keeps bouncing between pale surfaces, and the sun patches on the floor aren't in the estimate: at
+ * 0.75 the band read as a dark brown strip right beside the bright vault (2026-12-18).
+ */
+export const SKYLIGHT_BOUNCE_SCALE = 3;
+/** Ceiling lamps in a skylit room, × their usual power: accents on the walls, the skylight is the main light. */
+export const SKYLIGHT_FIXTURE_SCALE = 0.35;
+/**
+ * The skylight in the env map, × its real radiance. Below 1 because the env map also lights surfaces diffusely,
+ * which the area light already does.
+ */
+export const ENV_SKYLIGHT_SCALE = 0.4;

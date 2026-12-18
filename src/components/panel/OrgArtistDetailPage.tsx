@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { foldForSearch } from '../../lib/searchText';
 import PanelLayout from '../layout/PanelLayout';
 import BackLink from '../layout/BackLink';
 import KpiCard from '../common/KpiCard';
@@ -244,13 +245,13 @@ function ArtworksTab({ artworks }: { artworks: ApiArtistDetailArtwork[] }) {
   const [expandedOfferId, setExpandedOfferId] = useState<string | null>(null);
 
   const visible = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase(i18n.language);
+    const needle = foldForSearch(search);
     return artworks.filter(
       (artwork) =>
         (!status || artwork.status === status) &&
-        (!needle || artwork.title.toLocaleLowerCase(i18n.language).includes(needle)),
+        (!needle || foldForSearch(artwork.title).includes(needle)),
     );
-  }, [artworks, search, status, i18n.language]);
+  }, [artworks, search, status]);
 
   const offerColumns: GenericTableColumn<ApiArtistDetailOffer & { priceAmount: number }>[] = [
     {

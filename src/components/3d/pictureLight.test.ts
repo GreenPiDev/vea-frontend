@@ -50,7 +50,7 @@ function sampler(height: number, aspect: number, frame: Artwork["frame"] = null)
   const half = (height * aspect) / 2;
   // On the canvas plane (in the frame's rebate, or a bare stretched canvas) / on the wall face behind it.
   const at = (x: number, y: number) =>
-    pictureLightIrradiance({ x: cx + x, y, z: ARTWORK_WALL_GAP + canvasZ(frame) }, WALL_N, light);
+    pictureLightIrradiance({ x: cx + x, y, z: ARTWORK_WALL_GAP + canvasZ({ frame: frame }) }, WALL_N, light);
   const wallAt = (x: number, y: number) => pictureLightIrradiance({ x: cx + x, y, z: 0 }, WALL_N, light);
   return { art, light, at, wallAt, top, bottom, half, cy };
 }
@@ -138,9 +138,9 @@ describe("picture light: consistent with the visible lamp", () => {
     const art = { ...painting(1, 1), position: [3, 1.6, 2] as [number, number, number], rotationY: -Math.PI / 2 };
     const light = pictureLightPlacement(art, 8);
     expect(light.normal.x).toBeCloseTo(-1);
-    // The lamp stands `standoff` in front of the canvas face, which is canvasZ(null) off the hang plane.
-    expect(light.position.x).toBeCloseTo(3 - light.standoff - canvasZ(null));
-    const onCanvas = pictureLightIrradiance({ x: 3 - canvasZ(null), y: 1.9, z: 2 }, { x: -1, y: 0, z: 0 }, light);
+    // The lamp stands `standoff` in front of the canvas face, which is canvasZ({ frame: null }) off the hang plane.
+    expect(light.position.x).toBeCloseTo(3 - light.standoff - canvasZ({ frame: null }));
+    const onCanvas = pictureLightIrradiance({ x: 3 - canvasZ({ frame: null }), y: 1.9, z: 2 }, { x: -1, y: 0, z: 0 }, light);
     expect(onCanvas).toBeCloseTo(PICTURE_LIGHT_GAIN * 0.9, 1);
   });
 });
@@ -177,7 +177,8 @@ describe("picture light: always-on plumbing", () => {
   it("packs the lamp for the shaders and ships the GLSL mirror", () => {
     const light = pictureLightPlacement(painting(1.8, 1.2), 8);
     const u = pictureLampUniform(light);
-    expect(u.position.distanceTo(light.position)).toBe(0);
+    // w = the soft edge's width around the canvas.
+    expect(u.position.toArray()).toEqual([...light.position.toArray(), SPILL]);
     expect(u.window.toArray()).toEqual([light.standoff, light.topDepth, light.bottomDepth, light.halfWidth]);
     expect(PICTURE_LIGHT_FUNCTIONS).toContain("float pictureLightIntensity(");
     expect(PICTURE_LIGHT_FUNCTIONS).toContain("float pictureLightShape(");

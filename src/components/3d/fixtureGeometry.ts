@@ -9,7 +9,7 @@ import * as THREE from "three";
 import type { Artwork as ArtworkData } from "./artworks";
 // Lamp height and arm length come from pictureLight.ts — the light is emitted from this fixture's LED strip,
 // so the two must never disagree.
-import { LAMP_STRIP_DROP, lampBarY, lampStandoff } from "./pictureLight";
+import { LAMP_STRIP_DROP, lampBarY, lampCeiling, lampStandoff } from "./pictureLight";
 
 const BASE_STANDOFF = 0.1;
 /** Painting height whose arm length the shared torus geometry is built for (others get a uniform scale). */
@@ -55,7 +55,7 @@ export function computeFixtureTransform(data: ArtworkData, wallHeight: number): 
   const tangent = new THREE.Vector3(normal.z, 0, -normal.x);
 
   const barY = lightY;
-  const baseY = Math.min(lightY + 0.26, wallHeight - 0.05);
+  const baseY = Math.min(lightY + 0.26, lampCeiling(data, wallHeight) - 0.05);
 
   const width = data.height * data.aspect;
   const barLength = THREE.MathUtils.clamp(width * 0.55, 0.45, 1.3);

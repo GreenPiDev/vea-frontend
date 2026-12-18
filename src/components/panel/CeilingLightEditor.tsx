@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { BlueprintLayout } from '../3d/backendAdapter';
 import { PANEL_SIZE_RANGE, type CeilingLightEditorState } from './useCeilingLightEditor';
 import type { CeilingLightPoint } from '../../lib/api/domains/exhibitionTemplates';
+import BlueprintExtras from './BlueprintExtras';
 import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
 import { rulerMargin } from './blueprintScale';
 
@@ -146,6 +147,7 @@ export default function CeilingLightEditor({ blueprint, editor }: CeilingLightEd
         )}
 
         <BlueprintGrid bounds={bounds} viewWidth={width} />
+        <BlueprintExtras blueprint={blueprint} />
 
         {wallRuns.map((run) => {
           const x1 = run.orientation === 'horizontal' ? run.start : run.fixed;

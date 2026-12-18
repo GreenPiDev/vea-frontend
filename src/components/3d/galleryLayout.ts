@@ -6,6 +6,9 @@
 
 import { resolveWindowOpenings, type WindowOpening, type WindowPlacement } from "./windowOpenings";
 import { balconyGeometries, doorLeafColliders, railingColliders, rectOverlapsCells, solidWallBoxes } from "./balcony";
+import { insideRect, resolveSkylight, soffitSpots, type Skylight, type SkylightSpec } from "./skylight";
+import { glassFrontBarriers, glassFrontColliders, resolveGlassFront, type GlassFront, type GlassFrontSpec } from "./glassFront";
+import { partitionWall, resolvePartitions, type Partition, type PartitionSpec } from "./partitions";
 import { mezzanineLevels, onSlab, resolveMezzanine, underSlabFixtures, type Level, type Mezzanine, type MezzanineSpec } from "./mezzanine";
 
 export const WALL_THICKNESS = 0.3;
@@ -71,6 +74,12 @@ export interface RoomLayout {
    */
   mezzanine?: Mezzanine;
   levels?: Level[];
+  /** A raised ceiling with a skylight (skylight.ts). `wallHeight` is then the low band's height. Rectangle rooms without a mezzanine only. */
+  skylight?: Skylight;
+  /** Free-standing walls (partitions.ts) — also in `walls`, as `partition:<id>`. Same rooms as the skylight. */
+  partitions?: Partition[];
+  /** One wall as a leaning glass facade (glassFront.ts). That wall stays in `walls` but isn't drawn. Same rooms as the skylight. */
+  glassFront?: GlassFront;
 }
 
 /** A curator-placed ceiling fixture position, room-local meters — same coordinate space as GridCell/SpawnOverride. */
@@ -149,7 +158,10 @@ export function buildRoomLayout(
   furniture?: PlacedFurnitureInput[],
   windows?: WindowPlacement[],
   mezzanine?: MezzanineSpec,
-  spawn?: SpawnOverride
+  spawn?: SpawnOverride,
+  skylightSpec?: SkylightSpec,
+  partitionSpecs?: PartitionSpec[],
+  glassFrontSpec?: GlassFrontSpec
 ): RoomLayout {
   const [W, D] = size;
   const H = wallHeight;
@@ -162,8 +174,25 @@ export function buildRoomLayout(
     { id: "west", position: [-W / 2, H / 2, 0], size: [T, H, D] },
   ];
 
-  const openings = resolveWindowOpenings(walls, windows, [0, 0]);
-  const colliders = roomColliders(walls, openings, furniture);
+  // Default: 2 m in front of the south wall, facing north. A curator-set spawn (template roomShape.spawn)
+  // is kept SPAWN_WALL_MARGIN inside the walls, so a stale point from a since-shrunk room can't drop the
+  // visitor into/behind a wall.
+  const playerStart: RoomLayout["playerStart"] = spawn
+    ? [clampInside(spawn.x, W / 2), EYE_HEIGHT, clampInside(spawn.z, D / 2)]
+    : [0, EYE_HEIGHT, D / 2 - 2];
+  const inner = { minX: -(W - T) / 2, maxX: (W - T) / 2, minZ: -(D - T) / 2, maxZ: (D - T) / 2 };
+  const partitions = mezzanine ? [] : resolvePartitions(partitionSpecs ?? [], inner, H, [playerStart[0], playerStart[2]]);
+  walls.push(...partitions.map(partitionWall));
+
+  const room: RoomFootprint = { id: "room", center: [0, 0], size: [W, D] };
+  const glassFront = glassFrontSpec && !mezzanine ? resolveGlassFront(glassFrontSpec, room, H, T) : undefined;
+  // No windows in a wall that is all glass.
+  const openings = resolveWindowOpenings(walls, glassFront ? windows?.filter((w) => w.wallId !== glassFront.wallId) : windows, [0, 0]);
+  const colliders = roomColliders(glassFront ? walls.filter((w) => w.id !== glassFront.wallId) : walls, openings, furniture);
+  if (glassFront) {
+    const { glass, edges } = glassFrontBarriers(glassFront);
+    colliders.push(...glass, ...edges, ...glassFrontColliders(glassFront));
+  }
   const mezz = mezzanine ? resolveMezzanine(mezzanine, walls) : undefined;
   const levels = mezz ? mezzanineLevels(mezz, walls, colliders, roomWallBoxes(walls, openings), (furniture ?? []).filter(onSlab).map(furnitureCollider)) : undefined;
 
@@ -172,8 +201,20 @@ export function buildRoomLayout(
   // auto-grid below, deliberately light on light count for FPS headroom on
   // modest devices — per-painting picture lights (pictureLight.ts) do the
   // highlighting either way; these discs also drive the ceiling-fixture light (ceilingLight.ts).
-  const { spots: ceilingSpots, panels: ceilingPanels } = splitCeilingFixtures(ceilingLights ?? [], H);
-  if (!ceilingLights?.length) {
+  const skylight = skylightSpec && !mezz ? resolveSkylight(skylightSpec, inner, H) : null;
+  const placed = splitCeilingFixtures(ceilingLights ?? [], H);
+  // Nothing can hang in a skylight's opening: lamps and panels reaching into it are dropped.
+  const ceilingSpots = skylight ? placed.spots.filter(([x, , z]) => !insideRect(skylight.opening, x, z, 0.2)) : placed.spots;
+  const ceilingPanels = skylight
+    ? placed.panels.filter(
+        (p) => Math.abs(p.x) - p.width / 2 >= skylight.opening.maxX || Math.abs(p.z) - p.depth / 2 >= skylight.opening.maxZ
+      )
+    : placed.panels;
+  if (skylight) {
+    if (!ceilingSpots.length && !ceilingPanels.length) {
+      for (const [x, z] of soffitSpots(skylight)) ceilingSpots.push([x, H - 0.1, z]);
+    }
+  } else if (!ceilingLights?.length) {
     const cols = Math.min(3, Math.max(2, Math.round(W / 8)));
     const rows = Math.min(3, Math.max(2, Math.round(D / 8)));
     for (let i = 0; i < cols; i++) {
@@ -191,21 +232,19 @@ export function buildRoomLayout(
 
   return {
     wallHeight: H,
-    room: { id: "room", center: [0, 0], size: [W, D] },
+    room,
     walls,
     colliders: levels ? levels[0].colliders : colliders,
     ceilingSpots,
     ceilingPanels,
-    // Default: 2 m in front of the south wall, facing north. A curator-set spawn (template roomShape.spawn)
-    // is kept SPAWN_WALL_MARGIN inside the walls, so a stale point from a since-shrunk room can't drop the
-    // visitor into/behind a wall.
-    playerStart: spawn
-      ? [clampInside(spawn.x, W / 2), EYE_HEIGHT, clampInside(spawn.z, D / 2)]
-      : [0, EYE_HEIGHT, D / 2 - 2],
+    playerStart,
     playerStartYaw: spawn?.yaw ?? 0,
     furniture,
     windows: openings,
     ...(mezz && levels ? { mezzanine: mezz, levels } : {}),
+    ...(skylight ? { skylight } : {}),
+    ...(partitions.length ? { partitions } : {}),
+    ...(glassFront ? { glassFront } : {}),
   };
 }
 

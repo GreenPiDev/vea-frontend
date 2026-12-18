@@ -299,6 +299,8 @@ vec3 ceilingLightVector(vec3 p, vec3 n) {
     float lobe = ${CEILING_LIGHT_UPLIGHT.toFixed(3)} + ${(1 - CEILING_LIGHT_UPLIGHT).toFixed(3)} * pow(down, ${CEILING_LIGHT_LOBE.toFixed(1)});
     float w = l.w * lobe / (d2 + ${CEILING_LIGHT_EPSILON.toFixed(3)});
     if (slab) w *= slabVisibility(p, l.xyz);
+    // Free-standing walls (partitionLight.ts, declared by the bake).
+    if (uPartitionCount > 0) w *= partitionLampVisibility(p, l.xyz);
     s += w * L;
   }
   return s;

@@ -18,13 +18,13 @@ void main() {
 // range right at a lamp, where the window shape is already ~0.
 const FRAGMENT = /* glsl */ `
 ${PICTURE_LIGHT_FUNCTIONS}
-uniform vec3 uLamp;
+uniform vec4 uLamp;
 uniform vec3 uLampNormal;
 uniform vec4 uLampWindow;
 varying vec3 vBakeWorld;
 void main() {
   float s = min(pictureLightIntensity(vBakeWorld, uLamp, uLampNormal, uLampWindow), 1000.0);
-  gl_FragColor = vec4(s * (uLamp - vBakeWorld), s);
+  gl_FragColor = vec4(s * (uLamp.xyz - vBakeWorld), s);
 }
 `;
 

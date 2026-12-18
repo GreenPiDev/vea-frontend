@@ -31,6 +31,7 @@ import {
   MACRO_VARIATION_DECL,
   MACRO_VARIATION_ROUGHNESS,
 } from "./macroVariation";
+import { WALL_PANEL_ALBEDO, WALL_PANEL_DECL, WALL_PANEL_NORMAL, type WallPanelUniforms } from "./wallPanels";
 import { NORMAL_SCALE_LINE, SPEC_AA_DECLARE, SPEC_AA_NORMAL_MAP, SPEC_AA_ROUGHNESS } from "./specularAa";
 
 // three's normal_fragment_maps with the specular-AA hook (specularAa.ts) in place of the normalScale line.
@@ -333,11 +334,14 @@ function roomAoOnBeforeCompile(this: THREE.Material, shader: THREE.WebGLProgramP
     daylight: RoomDaylight;
     pictureLight?: PictureLightBakeUniforms;
     ceilingLight?: CeilingLightBakeUniforms;
+    wallPanels?: WallPanelUniforms;
   };
   const daylight = data.daylight;
   const picture = data.pictureLight;
   const ceilingBake = data.ceilingLight;
   if (picture) Object.assign(shader.uniforms, picture, pictureLightUniforms);
+  const panels = data.wallPanels;
+  if (panels) Object.assign(shader.uniforms, panels);
   if (ceilingBake) Object.assign(shader.uniforms, ceilingBake);
   Object.assign(shader.uniforms, data.roomAoUniforms, ceilingLightUniforms, { uMacroVariation: data.macroVariation });
   if (daylight.mode === "live") Object.assign(shader.uniforms, windowLightUniforms, sunLightUniforms);
@@ -358,16 +362,16 @@ function roomAoOnBeforeCompile(this: THREE.Material, shader: THREE.WebGLProgramP
   shader.fragmentShader = shader.fragmentShader
     .replace(
       "#include <common>",
-      `#include <common>\n${FRAGMENT_DECL}\n${lightDecl}\n${ceilingBake ? CEILING_BAKE_FRAGMENT_DECL : ""}\n${SLAB_AO_DECL}\n${MACRO_VARIATION_DECL}\n${picture ? PICTURE_LIGHT_FRAGMENT_DECL : ""}`
+      `#include <common>\n${FRAGMENT_DECL}\n${lightDecl}\n${ceilingBake ? CEILING_BAKE_FRAGMENT_DECL : ""}\n${SLAB_AO_DECL}\n${MACRO_VARIATION_DECL}\n${panels ? WALL_PANEL_DECL : ""}\n${picture ? PICTURE_LIGHT_FRAGMENT_DECL : ""}`
     )
     // Low-frequency tone/gloss variation that breaks the scan's tiling lattice (macroVariation.ts).
-    .replace("#include <map_fragment>", `#include <map_fragment>\n${MACRO_VARIATION_ALBEDO}`)
+    .replace("#include <map_fragment>", `#include <map_fragment>\n${MACRO_VARIATION_ALBEDO}${panels ? WALL_PANEL_ALBEDO : ""}`)
     .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${MACRO_VARIATION_ROUGHNESS}`)
     .replace("#include <envmap_physical_pars_fragment>", ENVMAP_PHYSICAL_PARS)
     // Specular AA (specularAa.ts): normal detail a pixel can't resolve becomes roughness, so glossy floors
     // don't sparkle in the distance.
     .replace("#include <normal_fragment_begin>", `${SPEC_AA_DECLARE}\n#include <normal_fragment_begin>`)
-    .replace("#include <normal_fragment_maps>", `${NORMAL_FRAGMENT_MAPS}\n${BASEBOARD_NORMAL_FADE}`)
+    .replace("#include <normal_fragment_maps>", `${NORMAL_FRAGMENT_MAPS}\n${BASEBOARD_NORMAL_FADE}${panels ? WALL_PANEL_NORMAL : ""}`)
     .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>\n${SPEC_AA_ROUGHNESS}`)
     // Directional light from the ceiling fixtures (ceilingLight.ts) — direct light, so the AO below
     // doesn't touch it; only furniture contact shadows on the floor scale it.
@@ -396,6 +400,8 @@ export function applyRoomAo(
     pictureLight?: PictureLightBakeUniforms | null;
     /** Ceiling fixtures read from the room's bake (ceilingLightBake.ts) instead of the per-pixel loop. */
     ceilingLight?: CeilingLightBakeUniforms | null;
+    /** Walls only: vertical panel joints (wallPanels.ts). */
+    wallPanels?: WallPanelUniforms | null;
   } = {}
 ): void {
   material.defines = {
@@ -408,8 +414,10 @@ export function applyRoomAo(
     ...(options.pictureLight ? { ROOM_PICTURE_LIGHT: 1 } : {}),
     // Floor/ceiling/walls with the baked ceiling-fixture light — its own program.
     ...(options.ceilingLight ? { ROOM_CEILING_BAKED: 1 } : {}),
+    ...(options.wallPanels ? { ROOM_WALL_PANELS: 1 } : {}),
   };
   material.userData.pictureLight = options.pictureLight ?? undefined;
+  material.userData.wallPanels = options.wallPanels ?? undefined;
   material.userData.ceilingLight = options.ceilingLight ?? undefined;
   material.userData.roomAoUniforms = uniforms;
   material.userData.daylight = daylight;

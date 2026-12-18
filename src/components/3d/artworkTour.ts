@@ -1,4 +1,5 @@
 import type { WallSegment } from "./galleryLayout";
+import { isPartitionWall } from "./partitions";
 
 // Visiting order of a room's artworks for the action bar's first / previous / next buttons and the thumbnail
 // rail. User decision (2026-12-14): stand at the spawn point facing into the room, turn to the wall on your
@@ -56,6 +57,7 @@ export function tourStartAngle(spawn: [number, number], yaw: number, walls: Wall
   let nearest: WallSegment | null = null;
   let nearestT = Infinity;
   for (const wall of walls) {
+    if (isPartitionWall(wall.id)) continue; // the tour starts at the room's own left wall
     const t = rayHitsWall(spawn[0], spawn[1], left[0], left[1], wall);
     if (t !== null && t < nearestT) {
       nearestT = t;

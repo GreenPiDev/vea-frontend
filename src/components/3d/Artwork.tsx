@@ -64,9 +64,9 @@ export default function Artwork({
   const paintingLights = useMemo(() => {
     const halfW = (data.height * data.aspect) / 2 + FRAME_BORDER;
     const halfH = data.height / 2 + FRAME_BORDER;
-    const box = localBoxToWorld(data.position, data.rotationY, [-halfW, -halfH, -ARTWORK_WALL_GAP], [halfW, halfH, 0.01]);
+    const box = localBoxToWorld(data.position, data.rotationY, [-halfW, -halfH, -ARTWORK_WALL_GAP], [halfW, halfH, Math.max(canvasZ(data), 0) + 0.01]);
     return lampsReaching(box, lights, own).map((i) => lights[i]);
-  }, [lights, own, data.position, data.rotationY, data.height, data.aspect]);
+  }, [lights, own, data]);
   const labelLights = useMemo(() => {
     if (!label || !labelLayout) return [];
     const { x, y } = label.placement;
@@ -106,7 +106,7 @@ export default function Artwork({
   const hasPhotoFrame = !framed && (border.x > 0 || border.y > 0);
   const canvasGeometry = useMemo(() => {
     if (!framed)
-      return buildStretchedCanvasGeometry(width, data.height, WEAVE_TILE_METERS, undefined, {
+      return buildStretchedCanvasGeometry(width, data.height, WEAVE_TILE_METERS, data.stretcher?.depth, {
         x: border.x * width,
         y: border.y * data.height,
       });
@@ -117,7 +117,7 @@ export default function Artwork({
     }
     geometry.setAttribute("uv1", uv1);
     return geometry;
-  }, [width, data.height, framed, border]);
+  }, [width, data.height, framed, border, data.stretcher?.depth]);
   useEffect(() => () => canvasGeometry.dispose(), [canvasGeometry]);
 
   // Receives its picture lamp(s), window daylight and sun patches, not the ceiling fixtures (pictureLightMaterial.ts).
@@ -136,7 +136,7 @@ export default function Artwork({
   const sideMaterial = useMemo(() => {
     if (framed) return null;
     const material = new THREE.MeshStandardMaterial({
-      color: CANVAS_SIDE_COLOR,
+      color: data.stretcher?.color ?? CANVAS_SIDE_COLOR,
       roughness: 0.85,
       metalness: 0,
       normalMap: getCanvasWeaveNormalMap(),
@@ -144,7 +144,7 @@ export default function Artwork({
     });
     applyPictureLight(material, paintingLights, { ceiling: false });
     return material;
-  }, [framed, paintingLights]);
+  }, [framed, paintingLights, data.stretcher?.color]);
   useEffect(() => () => sideMaterial?.dispose(), [sideMaterial]);
   const photoFrameMaterial = useMemo(() => {
     if (!hasPhotoFrame) return null;
@@ -165,7 +165,7 @@ export default function Artwork({
 
       {/* Canvas — in the frame's rebate, 1.4 cm behind its face; unframed: a bare stretched canvas just off the wall (frameProfile.ts) */}
       <mesh
-        position={[0, 0, canvasZ(data.frame)]}
+        position={[0, 0, canvasZ(data)]}
         geometry={canvasGeometry}
         material={canvasMaterials}
       />

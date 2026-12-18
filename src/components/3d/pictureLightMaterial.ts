@@ -13,7 +13,7 @@ import { MAX_OBJECT_PICTURE_LIGHTS } from "./pictureLightBake";
 const FRAGMENT_DECL = /* glsl */ `
 ${PICTURE_LIGHT_FUNCTIONS}
 uniform vec3 uPictureLightColor;
-uniform vec3 uPictureLamps[${MAX_OBJECT_PICTURE_LIGHTS}];
+uniform vec4 uPictureLamps[${MAX_OBJECT_PICTURE_LIGHTS}];
 uniform vec3 uPictureLampNormals[${MAX_OBJECT_PICTURE_LIGHTS}];
 uniform vec4 uPictureLampWindows[${MAX_OBJECT_PICTURE_LIGHTS}];
 uniform int uPictureLampCount;
@@ -23,11 +23,11 @@ uniform int uPictureLampCount;
 const APPLY = /* glsl */ `
 for ( int i = 0; i < ${MAX_OBJECT_PICTURE_LIGHTS}; i ++ ) {
   if ( i >= uPictureLampCount ) break;
-  vec3 lamp = uPictureLamps[ i ];
+  vec4 lamp = uPictureLamps[ i ];
   float s = pictureLightIntensity( vCeilingLightWorldPos, lamp, uPictureLampNormals[ i ], uPictureLampWindows[ i ] );
   if ( s > 0.0 ) {
     IncidentLight pictureIncident;
-    pictureIncident.direction = normalize( ( viewMatrix * vec4( lamp - vCeilingLightWorldPos, 0.0 ) ).xyz );
+    pictureIncident.direction = normalize( ( viewMatrix * vec4( lamp.xyz - vCeilingLightWorldPos, 0.0 ) ).xyz );
     pictureIncident.color = uPictureLightColor * s;
     pictureIncident.visible = true;
     RE_Direct( pictureIncident, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
@@ -36,7 +36,7 @@ for ( int i = 0; i < ${MAX_OBJECT_PICTURE_LIGHTS}; i ++ ) {
 `;
 
 interface LampUniforms {
-  uPictureLamps: { value: THREE.Vector3[] };
+  uPictureLamps: { value: THREE.Vector4[] };
   uPictureLampNormals: { value: THREE.Vector3[] };
   uPictureLampWindows: { value: THREE.Vector4[] };
   uPictureLampCount: { value: number };
@@ -46,7 +46,7 @@ function lampUniforms(lights: PictureLightPlacement[]): LampUniforms {
   const packed = lights.slice(0, MAX_OBJECT_PICTURE_LIGHTS).map(pictureLampUniform);
   const pad = <T>(list: T[], make: () => T) => Array.from({ length: MAX_OBJECT_PICTURE_LIGHTS }, (_, i) => list[i] ?? make());
   return {
-    uPictureLamps: { value: pad(packed.map((l) => l.position), () => new THREE.Vector3()) },
+    uPictureLamps: { value: pad(packed.map((l) => l.position), () => new THREE.Vector4()) },
     uPictureLampNormals: { value: pad(packed.map((l) => l.normal), () => new THREE.Vector3(0, 0, 1)) },
     uPictureLampWindows: { value: pad(packed.map((l) => l.window), () => new THREE.Vector4(1, 0, 0, 0)) },
     uPictureLampCount: { value: packed.length },

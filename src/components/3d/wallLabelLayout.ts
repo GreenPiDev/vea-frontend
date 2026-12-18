@@ -316,6 +316,12 @@ function freeSpace(
     if (sign === -1 && neighbourLabelsRight.has(n.b)) edge -= LABEL_GAP + LABEL_WIDTH;
     free = Math.min(free, edge);
   }
+  // A free-standing wall simply ends: nothing there for the ray to hit.
+  if (a.partition) {
+    const dir = (right[0] + right[1]) * sign;
+    const own = right[0] !== 0 && Math.abs(right[0]) > 0.5 ? a.position[0] : a.position[2];
+    free = Math.min(free, (dir > 0 ? a.partition.to - own : own - a.partition.from) - half);
+  }
   return Math.min(free, windowClearance(a, openings, sign));
 }
 

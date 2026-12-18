@@ -6,7 +6,7 @@ import { EYE_HEIGHT } from "./galleryLayout";
 import { useExhibition } from "./ExhibitionContext";
 import type { SeatSpot } from "./seating";
 import { angleDelta, clearNavigation, type NavigationRequest } from "./clickNavigationGeometry";
-import { collidesOnLevel, floorYAt, levelAt, levelNav, moveOnLevels, stepTowardOnLevels } from "./levels";
+import { standUpPoint, floorYAt, levelAt, levelNav, moveOnLevels, stepTowardOnLevels } from "./levels";
 import type { NavigationMode } from "../../lib/navigationMode";
 import { addMouseMovement, applyPitch, consumeLook } from "./mouseLookSmoothing";
 import { keepRendering } from "./FrameScheduler";
@@ -28,15 +28,6 @@ const SEAT_EYE_HEIGHT = EYE_HEIGHT - 0.45;
 // frame-rate independent, converges within a few frames without needing to
 // track elapsed time explicitly.
 const SIT_LERP_SPEED = 6;
-// On standing, the camera is still sitting exactly at the seat's x/z — which
-// is inside the furniture's own AABB collider (every placed piece is a
-// collider, see galleryLayout.ts's furnitureCollider()). Left there, every
-// subsequent move attempt's destination is still inside that same box, so
-// collides() rejects it in every direction — the visitor is trapped until a
-// refresh resets their position. Nudging forward (the direction they were
-// facing while seated, i.e. away from the chair) clears the box; shrinking
-// distances are tried in case a wall/other collider sits close behind.
-const STAND_CLEARANCE_STEPS = [0.9, 0.6, 0.3];
 /** A planned corner counts as passed within this distance (m), so the walk flows round it without stopping. */
 const WAYPOINT_REACHED = 0.15;
 
@@ -173,20 +164,16 @@ export default function Player({ onLockChange, seatedSpot, navigationMode, navig
       const seatLevel = levelAt(nav, camera.position.x, camera.position.z, camera.position.y - SEAT_EYE_HEIGHT + EYE_HEIGHT);
       camera.position.y = floorYAt(nav, camera.position.x, camera.position.z, seatLevel) + EYE_HEIGHT;
 
-      // Step out of the seat's own collider (see STAND_CLEARANCE_STEPS'
-      // comment above) before WASD control resumes below.
+      // Step out of the seat's own collider (levels.ts's
+      // standUpPoint) before WASD control resumes below.
       const forwardX = -Math.sin(seatedRotationRef.current);
       const forwardZ = -Math.cos(seatedRotationRef.current);
       // Only when actually stuck in the seat's collider — a thumbnail-rail teleport may have already moved
       // the visitor somewhere free on this same frame, and must not be shoved forward.
-      if (collidesOnLevel(nav, camera.position.x, camera.position.z, seatLevel)) for (const clearance of STAND_CLEARANCE_STEPS) {
-        const nx = camera.position.x + forwardX * clearance;
-        const nz = camera.position.z + forwardZ * clearance;
-        if (!collidesOnLevel(nav, nx, nz, seatLevel)) {
-          camera.position.x = nx;
-          camera.position.z = nz;
-          break;
-        }
+      const free = standUpPoint(nav, { x: camera.position.x, z: camera.position.z }, seatLevel, { x: forwardX, z: forwardZ });
+      if (free) {
+        camera.position.x = free.x;
+        camera.position.z = free.z;
       }
     }
 

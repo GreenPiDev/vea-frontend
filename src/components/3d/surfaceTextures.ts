@@ -78,6 +78,7 @@ export const WALL_TEXTURES: SurfaceTexture[] = [
   tex("Marble012", "textureMarbleCladding", 3, [0.8, 0.8]),
   tex("Travertine009", "textureTravertine", 2.5, [1.6, 1.6], 0.1),
   tex("Concrete033", "textureRawConcreteWall", 3, [1.2, 1.2], 0.1),
+  tex("Concrete014", "textureCastConcreteWall", 2.4, [1.3, 1.3], 0.1),
 ];
 
 export const CEILING_TEXTURES: SurfaceTexture[] = [

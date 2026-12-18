@@ -96,8 +96,8 @@ describe.each(STYLES)("%s frame", (style) => {
 
   it("sits the canvas in a rebate behind the sight edge and the face", () => {
     const front = FRAME_PROFILES[style];
-    expect(canvasZ(style)).toBe(-CANVAS_RECESS);
-    expect(front[0][1]).toBeGreaterThan(canvasZ(style)); // sight edge in front of the canvas
+    expect(canvasZ({ frame: style })).toBe(-CANVAS_RECESS);
+    expect(front[0][1]).toBeGreaterThan(canvasZ({ frame: style })); // sight edge in front of the canvas
     expect(Math.max(...front.map(([, z]) => z))).toBeCloseTo(0, 3); // face reaches z = 0
     expect(CANVAS_RECESS).toBeGreaterThanOrEqual(0.01);
     expect(CANVAS_RECESS).toBeLessThanOrEqual(0.015);
@@ -128,7 +128,7 @@ describe("frame profiles", () => {
   });
 
   it("hangs an unframed work as a stretched canvas just off the wall", () => {
-    const back = canvasZ(null) - STRETCHER_DEPTH;
+    const back = canvasZ({ frame: null }) - STRETCHER_DEPTH;
     expect(back + ARTWORK_WALL_GAP).toBeCloseTo(STRETCHER_WALL_GAP, 9);
     expect(STRETCHER_WALL_GAP).toBeGreaterThan(0);
     const g = buildStretchedCanvasGeometry(1.2, 0.8, 0.1);

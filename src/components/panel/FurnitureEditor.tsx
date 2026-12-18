@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as THREE from 'three';
 import type { BlueprintLayout } from '../3d/backendAdapter';
+import { builtinFurnitureDef, builtinUrl } from '../3d/builtinFurniture';
 import { toFurnitureDef } from '../3d/furniture';
 import {
   useFurnitureAssetMutations,
@@ -13,6 +14,7 @@ import { loadGltfFromFile } from '../../lib/loadGltfBoundingBox';
 import { captureModelThumbnail } from '../../lib/captureModelThumbnail';
 import { ApiError } from '../../lib/api/client';
 import type { FurnitureEditorState } from './useFurnitureEditor';
+import BlueprintExtras from './BlueprintExtras';
 import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
 import { rulerMargin } from './blueprintScale';
 
@@ -32,6 +34,13 @@ const DRAG_CLICK_THRESHOLD_PX = 4;
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 6;
 const ZOOM_STEP_FACTOR = 1.5;
+
+/** Pieces made in code (3d/builtinFurniture.ts): always available, nothing to upload. */
+const BUILTIN_CHOICES = [
+  { id: builtinUrl('platform', 3.8, 2.6), labelKey: 'furnitureBuiltinPlatformLarge' },
+  { id: builtinUrl('platform', 2.4, 1.6), labelKey: 'furnitureBuiltinPlatformSmall' },
+  { id: builtinUrl('bench', 1.6, 0.46), labelKey: 'furnitureBuiltinBench' },
+] as const;
 
 interface FurnitureEditorProps {
   /** Same live, not-yet-saved room shape CeilingLightEditor.tsx renders — see backendAdapter.ts's rectangleBlueprint/customBlueprint. Null while unresolvable. */
@@ -433,6 +442,22 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
           );
         })}
 
+        {BUILTIN_CHOICES.map(({ id, labelKey }) => {
+          const isSelected = editor.selectedCatalogId === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => editor.setSelectedCatalogId(isSelected ? '' : id)}
+              className={`rounded-md border px-2 py-1.5 text-sm transition-colors ${
+                isSelected ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-300 text-brand-700 hover:bg-brand-100'
+              }`}
+            >
+              {t(labelKey)}
+            </button>
+          );
+        })}
+
         <input ref={fileInputRef} type="file" accept=".glb" className="hidden" onChange={handleFilePicked} />
         <button
           type="button"
@@ -594,6 +619,7 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
         )}
 
         <BlueprintGrid bounds={bounds} viewWidth={width} />
+        <BlueprintExtras blueprint={blueprint} />
 
         {wallRuns.map((run) => {
           const x1 = run.orientation === 'horizontal' ? run.start : run.fixed;
@@ -615,7 +641,7 @@ export default function FurnitureEditor({ blueprint, editor, assets }: Furniture
         })}
 
         {editor.placed.map((piece) => {
-          const def = catalog.get(piece.furnitureId);
+          const def = catalog.get(piece.furnitureId) ?? builtinFurnitureDef(piece.furnitureId);
           if (!def) return null;
           const { width: fw, depth: fd } = def.footprint;
           const deg = -(piece.rotationY * 180) / Math.PI;

@@ -7,6 +7,7 @@
 //   seaside  spiaggia_di_mondello   sandy beach and sea, morning, clear
 //   city     canary_wharf           glass office towers by the water, overcast
 //   park     sunny_vondelpark       autumn park, low golden sun (~13°) — long sun patches deep into the room
+//   mountain kiara_3_morning        layered mountains, veiled morning sky, sun ~22° — long shadows through a glass front
 //   night    (generated)            downtown skyline at night across a river — scripts/night-skyline.py, no sun
 //
 // The light each one casts through a window (sky colour, sun direction) is generated from the same photo
@@ -35,6 +36,7 @@ export const OUTDOOR_PANORAMAS: OutdoorPanorama[] = [
   { id: "seaside", url: "/panoramas/seaside.jpg", thumbnailUrl: "/panoramas/thumbs/seaside.jpg", labelKey: "outdoorSeaside", intensity: 1.25 },
   { id: "city", url: "/panoramas/city.jpg", thumbnailUrl: "/panoramas/thumbs/city.jpg", labelKey: "outdoorCity", intensity: 1.35 },
   { id: "park", url: "/panoramas/park.jpg", thumbnailUrl: "/panoramas/thumbs/park.jpg", labelKey: "outdoorPark", intensity: 1.25 },
+  { id: "mountain", url: "/panoramas/mountain.jpg", thumbnailUrl: "/panoramas/thumbs/mountain.jpg", labelKey: "outdoorMountain", intensity: 1.25 },
   { id: "night", url: "/panoramas/night.jpg", thumbnailUrl: "/panoramas/thumbs/night.jpg", labelKey: "outdoorNight", intensity: 1.2 },
 ];
 

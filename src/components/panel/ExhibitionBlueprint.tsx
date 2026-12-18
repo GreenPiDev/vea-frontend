@@ -8,6 +8,8 @@ import type { FurnitureDef } from '../3d/furniture';
 import { placeArtworksAlongWall, slideClamp } from '../3d/galleryLayout';
 import { openingSpansOnWall } from '../3d/windowOpenings';
 import { artworkDisplaySize } from '../3d/artworkDisplayScale';
+import { isPartitionWall } from '../3d/partitions';
+import BlueprintExtras from './BlueprintExtras';
 import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
 import { rulerMargin } from './blueprintScale';
 
@@ -49,9 +51,12 @@ const WINDOW_THICKNESS = 0.42;
 /** Mezzanine-level walls are drawn this far inside their wall line, so they don't hide the room-floor wall. */
 const MEZZ_DRAW_INSET = 0.45;
 
-/** Every wall run of the plan: the room's, then the mezzanine level's (numbered on from them). */
+/** A free-standing wall's two faces are drawn this far to their own side of it. */
+const PARTITION_DRAW_INSET = 0.3;
+
+/** Every wall run of the plan: the room's, then the mezzanine level's, then the free-standing walls' faces (numbered on). */
 function allRunsOf(blueprint: BlueprintLayout): WallRunInfo[] {
-  return [...blueprint.wallRuns, ...(blueprint.mezzanine?.runs ?? [])];
+  return [...blueprint.wallRuns, ...(blueprint.mezzanine?.runs ?? []), ...(blueprint.partitions?.runs ?? [])];
 }
 
 /** Spans a work may not cover on a run: its wall's windows (on the mezzanine: only those reaching above the slab), the stair, under the slab. */
@@ -64,10 +69,10 @@ function blockedOn(blueprint: BlueprintLayout, runId: string): [number, number][
   return [...openingSpansOnWall(wallId, windows), ...ground];
 }
 
-/** Plan offset of a run's drawing (and its thumbnails): mezzanine-level runs sit a little inside the room. */
+/** Plan offset of a run's drawing (and its thumbnails): mezzanine-level runs sit a little inside the room, a partition's faces beside it. */
 function drawInset(run: WallRunInfo): { dx: number; dz: number } {
-  if (!isMezzanineRunId(run.id)) return { dx: 0, dz: 0 };
-  return run.orientation === 'horizontal' ? { dx: 0, dz: -run.outward * MEZZ_DRAW_INSET } : { dx: -run.outward * MEZZ_DRAW_INSET, dz: 0 };
+  const inset = isPartitionWall(run.id) ? PARTITION_DRAW_INSET : isMezzanineRunId(run.id) ? MEZZ_DRAW_INSET : 0;
+  return run.orientation === 'horizontal' ? { dx: 0, dz: -run.outward * inset } : { dx: -run.outward * inset, dz: 0 };
 }
 
 /**
@@ -227,6 +232,7 @@ export default function ExhibitionBlueprint({
         )}
 
         <BlueprintGrid bounds={bounds} viewWidth={width} />
+        <BlueprintExtras blueprint={blueprint} />
 
         {wallRuns.map((run, i) => {
           // Matches ExhibitionArtworkPlacement.tsx's wallNumbers map 1:1 —
@@ -241,7 +247,7 @@ export default function ExhibitionBlueprint({
           // Mezzanine-level runs: drawn dashed, a little inside the room, their numbers further in.
           const upper = isMezzanineRunId(run.id);
           const { dx, dz } = drawInset(run);
-          const numInset = WALL_NUMBER_INSET + (upper ? MEZZ_DRAW_INSET + 0.1 : 0);
+          const numInset = WALL_NUMBER_INSET + (upper ? MEZZ_DRAW_INSET + 0.1 : isPartitionWall(run.id) ? PARTITION_DRAW_INSET : 0);
           const numX = run.orientation === 'horizontal' ? mid : run.fixed - run.outward * numInset;
           const numZ = run.orientation === 'horizontal' ? run.fixed - run.outward * numInset : mid;
           const selected = run.id === selectedWallId;
@@ -271,7 +277,7 @@ export default function ExhibitionBlueprint({
                 y1={y1}
                 x2={x2}
                 y2={y2}
-                strokeWidth={upper ? WALL_STROKE * 0.6 : WALL_STROKE}
+                strokeWidth={upper || isPartitionWall(run.id) ? WALL_STROKE * 0.6 : WALL_STROKE}
                 strokeLinecap="square"
                 strokeDasharray={upper ? '0.25 0.15' : undefined}
                 className={selected ? 'stroke-green-600' : 'stroke-brand-700'}

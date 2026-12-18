@@ -8,9 +8,11 @@ import {
   ENV_CEILING_COLOR_SCALE,
   ENV_CEILING_FIXTURE_INTENSITY,
   ENV_CEILING_PANEL_INTENSITY_SCALE,
+  ENV_SKYLIGHT_SCALE,
   ENV_WINDOW_INTENSITY,
 } from "./sceneLighting";
-import { windowViewRadiance } from "./windowLight";
+import { useSkylightLighting } from "./useSkylightLighting";
+import { hemisphereRadiance, windowViewRadiance } from "./windowLight";
 import { facing } from "./windowGeometry";
 import { findOutdoorPanorama } from "./outdoorPanoramas";
 
@@ -42,7 +44,8 @@ function scaled(color: string, factor: number) {
 export default function RoomEnvironment() {
   const { layout, exhibition } = useExhibition();
   const { theme } = exhibition;
-  const { room, wallHeight, windows } = layout;
+  const { room, wallHeight, windows, skylight } = layout;
+  const skylightLight = useSkylightLighting()?.light;
   // Hidden fixtures (template checkbox off) must not show up as reflections on glossy floors either.
   const ceilingSpots = layout.ceilingFixturesHidden ? [] : layout.ceilingSpots;
   const ceilingPanels = layout.ceilingFixturesHidden ? [] : layout.ceilingPanels;
@@ -86,6 +89,19 @@ export default function RoomEnvironment() {
     [windows, panorama.id, panorama.intensity, rotation, cx, cz]
   );
 
+  const front = layout.glassFront;
+  const frontPanel = useMemo(() => {
+    if (!front) return null;
+    const rgb = hemisphereRadiance(panorama.id, rotation, new THREE.Vector3(front.out[0], 0, front.out[1]));
+    const inside = WALL_THICKNESS / 2 + 0.02;
+    return {
+      color: new THREE.Color(...rgb).multiplyScalar((panorama.intensity * ENV_WINDOW_INTENSITY) / ENVIRONMENT_INTENSITY),
+      position: [front.centre[0] - front.out[0] * inside - cx, front.height / 2 - EYE_HEIGHT, front.centre[1] - front.out[1] * inside - cz] as [number, number, number],
+      rotationY: facing([-front.out[0], -front.out[1]]),
+      size: [2 * front.half, front.height] as [number, number],
+    };
+  }, [front, panorama.id, panorama.intensity, rotation, cx, cz]);
+
   // Positions relative to the cube camera (room center, eye height).
   const floorY = -EYE_HEIGHT;
   const ceilingY = wallHeight - EYE_HEIGHT;
@@ -93,7 +109,7 @@ export default function RoomEnvironment() {
   return (
     // Keyed so a changed room/theme re-renders the cubemap (frames=1 only renders on mount).
     <Environment
-      key={`${exhibition.id}-${w}-${d}-${wallHeight}-${windowPanels.length}`}
+      key={`${exhibition.id}-${w}-${d}-${wallHeight}-${windowPanels.length}${front ? `-front-${front.wallId}-${panorama.id}-${rotation}` : ""}${skylightLight ? `-sky-${skylightLight.radiance.join()}-${skylightLight.area}` : ""}`}
       frames={1}
       resolution={ENVIRONMENT_RESOLUTION}
       environmentIntensity={ENVIRONMENT_INTENSITY}
@@ -133,6 +149,23 @@ export default function RoomEnvironment() {
           rotation-x={Math.PI / 2}
         />
       ))}
+      {/* The skylight's opening, level with the low ceiling band — where the box projection puts it too. */}
+      {skylight && skylightLight && (
+        <mesh position={[0, ceilingY - 0.02, 0]} rotation-x={Math.PI / 2}>
+          <planeGeometry args={[skylight.opening.maxX - skylight.opening.minX, skylight.opening.maxZ - skylight.opening.minZ]} />
+          <meshBasicMaterial
+            color={new THREE.Color(...skylightLight.radiance).multiplyScalar(ENV_SKYLIGHT_SCALE / ENVIRONMENT_INTENSITY)}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
+      {/* A glass front as an upright panel on its wall line: reflections don't show its lean. */}
+      {frontPanel && (
+        <mesh position={frontPanel.position} rotation-y={frontPanel.rotationY}>
+          <planeGeometry args={frontPanel.size} />
+          <meshBasicMaterial color={frontPanel.color} toneMapped={false} />
+        </mesh>
+      )}
       {windowPanels.map((p) => (
         <Lightformer
           key={p.id}

@@ -4,7 +4,7 @@ import { useExhibition } from "./ExhibitionContext";
 import { ceilingLightsForLayout, MAX_CEILING_LIGHTS, setCeilingBounce, setCeilingLights, setCeilingSlab } from "./ceilingLight";
 import { evenCeilingLights } from "./hiddenCeilingLights";
 import { ceilingBounceIrradiance } from "./ceilingBounce";
-import { HEMISPHERE_INTENSITY, ROOM_FILL_SCALE, SPOT_INTENSITY_SCALE } from "./sceneLighting";
+import { HEMISPHERE_INTENSITY, ROOM_FILL_SCALE, SKYLIGHT_FIXTURE_SCALE, SPOT_INTENSITY_SCALE } from "./sceneLighting";
 import { setPictureLightColor } from "./pictureLight";
 import { setWindowLights, windowLightsFor } from "./windowLight";
 import { setSunLight, sunSetupFor } from "./sunLight";
@@ -16,6 +16,10 @@ import { FRAME_BORDER } from "./artworkShadow";
 import { canvasZ } from "./frameProfile";
 import { WALL_CLEARANCE, WALL_THICKNESS } from "./galleryLayout";
 import StaticInstances from "./StaticInstances";
+import { useSkylightLighting } from "./useSkylightLighting";
+import { glassFrontLight } from "./glassFront";
+import { setPartitions } from "./partitionLight";
+import { PARTITION_THICKNESS } from "./partitions";
 import CeilingPanels from "./CeilingPanels";
 import type { StaticInstance } from "./instanceMatrices";
 
@@ -74,6 +78,7 @@ function getCeilingFixtureMaterial(spotColor: string) {
 export default function GalleryLights() {
   const { layout, exhibition } = useExhibition();
   const { theme } = exhibition;
+  const skylight = useSkylightLighting();
 
   // The fixture discs below are also the room's directional light source (ceilingLight.ts): push their
   // positions into the shared uniforms before the first frame. Uniforms are read at draw time, so no
@@ -86,13 +91,20 @@ export default function GalleryLights() {
       layout.ceilingPanels
     );
     // Hidden lamps (template checkbox off): same brightness, spread evenly — no pools under nothing.
-    const lights = layout.ceilingFixturesHidden ? evenCeilingLights(layout, fixtures, MAX_CEILING_LIGHTS) : fixtures;
+    const shown = layout.ceilingFixturesHidden ? evenCeilingLights(layout, fixtures, MAX_CEILING_LIGHTS) : fixtures;
+    // Under a skylight the lamps are accents, not the room's main light.
+    const lights = skylight ? shown.map((l) => ({ ...l, power: l.power * SKYLIGHT_FIXTURE_SCALE })) : shown;
     setCeilingLights(lights, theme.spotColor);
     // A mezzanine slab shadows the fixtures on its other side (always written: clears the previous room's).
     setCeilingSlab(layout.mezzanine);
     // What floor + walls reflect back onto the ceiling (ceilingBounce.ts) — once per room, a few k samples.
-    setCeilingBounce(ceilingBounceIrradiance(layout, lights, linearAlbedo(theme.floorColor), linearAlbedo(theme.wallColor)));
-  }, [layout, theme.ambientIntensity, theme.spotColor, theme.floorColor, theme.wallColor]);
+    const bounce = ceilingBounceIrradiance(layout, lights, linearAlbedo(theme.floorColor), linearAlbedo(theme.wallColor));
+    // Plus the skylight's. The shader multiplies the sum by the lamps' colour, so that is divided out here.
+    const lamp = linearAlbedo(theme.spotColor);
+    setCeilingBounce(
+      skylight ? (bounce.map((b, i) => b + skylight.ceilingBounce[i] / Math.max(lamp[i], 0.05)) as typeof bounce) : bounce
+    );
+  }, [layout, skylight, theme.ambientIntensity, theme.spotColor, theme.floorColor, theme.wallColor]);
 
   // Every picture lamp's colour × intensity — one shared uniform (the wall bake stores light per unit intensity).
   useLayoutEffect(() => {
@@ -106,12 +118,19 @@ export default function GalleryLights() {
   const daylight = useMemo(() => {
     const windows = windowLightsFor(layout.windows ?? [], panoramaId, panoramaRotation);
     // Sun patches through the same windows, from the panorama's sun (none when overcast).
-    const sun = sunSetupFor(layout.windows ?? [], panoramaId, panoramaRotation);
+    const sun = sunSetupFor(layout.windows ?? [], panoramaId, panoramaRotation, layout.skylight, layout.glassFront);
     // The patches' floor bounce rides in the same area-light arrays, after the windows (daylightBounce.ts).
-    const bounce = sunBounceLights(windows, sun, layout, linearAlbedo(theme.floorColor));
-    const fill = daylightFill(windows, sun, layout);
-    return { areaLights: [...windows, ...bounce], sun, fill: new THREE.Color(...fill) };
-  }, [layout, panoramaId, panoramaRotation, theme.floorColor]);
+    // Same order as the sun's windows, which start with the skylight and the glass front.
+    const overhead = [
+      ...(skylight ? [skylight.light] : []),
+      ...(layout.glassFront ? [glassFrontLight(layout.glassFront, panoramaId, panoramaRotation)] : []),
+    ];
+    const sunFirst = [...overhead, ...windows];
+    const bounce = sunBounceLights(sunFirst, sun, layout, linearAlbedo(theme.floorColor));
+    const fill = daylightFill(sunFirst, sun, layout);
+    // The skylight first, so a room full of windows can't push it out of the array.
+    return { areaLights: [...sunFirst, ...bounce], sun, fill: new THREE.Color(...fill) };
+  }, [layout, skylight, panoramaId, panoramaRotation, theme.floorColor]);
   useLayoutEffect(() => {
     setWindowLights(daylight.areaLights);
     setSunLight(daylight.sun);
@@ -127,12 +146,29 @@ export default function GalleryLights() {
     [layout.ceilingSpots, layout.ceilingFixturesHidden]
   );
 
+  // Free-standing walls: shadows in the bakes (partitionLight.ts), and first in line for the sun's.
+  useLayoutEffect(() => {
+    const partitions = layout.partitions ?? [];
+    setPartitions(partitions);
+    if (!partitions.length) return;
+    setSunOccluderSource(
+      "partitions",
+      partitions.map((p) => ({
+        center: [p.x, p.height / 2, p.z],
+        half: p.axis === "x" ? [p.length / 2, p.height / 2, PARTITION_THICKNESS / 2] : [PARTITION_THICKNESS / 2, p.height / 2, p.length / 2],
+        rotationY: 0,
+      })),
+      -1
+    );
+    return () => removeSunOccluderSource("partitions");
+  }, [layout.partitions]);
+
   const { artworks } = useWallLabels();
   useLayoutEffect(() => {
     const wallGap = WALL_CLEARANCE - WALL_THICKNESS / 2;
     const occluders = artworks.map((a) => {
       const border = a.frame ? 2 * FRAME_BORDER : 0;
-      return artworkOccluder(a.position, a.rotationY, a.height * a.aspect + border, a.height + border, wallGap, a.frame ? 0 : canvasZ(null));
+      return artworkOccluder(a.position, a.rotationY, a.height * a.aspect + border, a.height + border, wallGap, a.frame ? 0 : canvasZ(a));
     });
     setSunOccluderSource("artworks", occluders, 1);
     return () => removeSunOccluderSource("artworks");

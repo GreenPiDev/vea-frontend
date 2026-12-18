@@ -25,6 +25,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 // iyzico'dan dönüş — sadece ödeme yapan bir alıcının açtığı ekran, kendi parçasında.
 const LegalKvkk = lazy(() => import('./pages/LegalKvkk.tsx'))
 const PaymentResult = lazy(() => import('./pages/PaymentResult.tsx'))
+// Salon tasarımlarını backend'siz denemek için — koşul sabit olduğundan canlı pakete hiç girmez.
+const DevRoomPage = import.meta.env.DEV ? lazy(() => import('./dev/DevRoomPage.tsx')) : null
 
 // Yeni bir deploy eski parça dosyalarını kaldırınca, önceden açılmış bir sekme olmayan bir parçayı
 // ister ve sayfa boş kalır — o durumda yeni index.html'i almak için bir kez yenile. sessionStorage
@@ -156,6 +158,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/dashboard/*" element={<Dashboard />} />
               <Route path="/legal/kvkk" element={<LegalKvkk />} />
               <Route path="/payment/result" element={<PaymentResult />} />
+              {DevRoomPage && <Route path="/dev/rooms/:id" element={<DevRoomPage />} />}
             </Routes>
           </Suspense>
         </BrowserRouter>

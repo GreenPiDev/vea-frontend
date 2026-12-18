@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-PANORAMAS = ["garden", "seaside", "city", "park", "night"]
+PANORAMAS = ["garden", "seaside", "city", "park", "mountain", "night"]
 # Night views: street lamps and lit towers are bright compact blobs too — never a sun.
 NO_SUN = {"night"}
 GRID_W, GRID_H = 16, 8

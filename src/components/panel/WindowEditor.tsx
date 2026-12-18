@@ -12,6 +12,7 @@ import { WALL_THICKNESS } from '../3d/galleryLayout';
 import type { EditorWall, WindowEditorState } from './useWindowEditor';
 import type { MezzanineData } from '../../lib/api/domains/exhibitionTemplates';
 import { windowCrossesSlab } from '../3d/mezzanineTemplate';
+import BlueprintExtras from './BlueprintExtras';
 import BlueprintRuler, { BlueprintGrid } from './BlueprintRuler';
 import { rulerMargin } from './blueprintScale';
 
@@ -51,6 +52,8 @@ interface WindowEditorProps {
   editor: WindowEditorState;
   /** A rectangle template's mezzanine — no window may cut through its slab. */
   mezzanine?: MezzanineData | null;
+  /** The room has a clear skylight or a glass front: the view matters even without a window. */
+  skyOverhead?: boolean;
 }
 
 /**
@@ -59,7 +62,7 @@ interface WindowEditorProps {
  * it. The sun of the chosen panorama is drawn outside the plan, so the curator sees which windows it will
  * shine through before saving (sunLight.ts uses the same direction).
  */
-export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine }: WindowEditorProps) {
+export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine, skyOverhead = false }: WindowEditorProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const dragging = useRef<string | null>(null);
@@ -213,6 +216,7 @@ export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine 
         )}
 
         <BlueprintGrid bounds={bounds} viewWidth={width} />
+        <BlueprintExtras blueprint={blueprint} />
 
         {wallRuns.map((run) => {
           const horizontal = run.orientation === 'horizontal';
@@ -393,7 +397,7 @@ export default function WindowEditor({ blueprint, wallHeight, editor, mezzanine 
         </div>
       )}
 
-      {editor.windows.length > 0 && (
+      {(editor.windows.length > 0 || skyOverhead) && (
         <div className="flex flex-col gap-2 text-sm text-brand-800">
           <span className="font-medium">{t('outdoorTitle')}</span>
           <div className="flex flex-wrap gap-2">

@@ -89,12 +89,27 @@ interface FurnitureInstancesProps {
  * of count — useGLTF's url-keyed cache also means the model itself is only
  * downloaded/parsed once no matter how many FurnitureInstances mount it.
  */
-export default function FurnitureInstances({ modelUrl, scale = 1, placements }: FurnitureInstancesProps) {
+export default function FurnitureInstances({ modelUrl, scale, placements }: FurnitureInstancesProps) {
   const { scene } = useGLTF(modelUrl);
   const parts = useMemo(() => extractParts(scene), [scene]);
   // extractParts builds fresh geometry copies per mount (the GLTF's own stay in useGLTF's cache) — free them
   // when the room changes, or every visited room leaked its furniture's vertex buffers.
   useEffect(() => () => parts.forEach((part) => part.geometry.dispose()), [parts]);
+  return <FurnitureParts id={modelUrl} parts={parts} scale={scale} placements={placements} />;
+}
+
+/** Draws a piece's parts at every placement and registers its sun shadows — shared by GLB and built-in pieces. */
+export function FurnitureParts({
+  id,
+  parts,
+  scale = 1,
+  placements,
+}: {
+  id: string;
+  parts: SubMeshPart[];
+  scale?: number;
+  placements: FurniturePlacementTransform[];
+}) {
 
   // Each placed copy casts a sun shadow from its model's real bounding box (sunOccluders.ts).
   const localBox = useMemo(() => {
@@ -107,10 +122,10 @@ export default function FurnitureInstances({ modelUrl, scale = 1, placements }: 
   }, [parts, scale]);
   useLayoutEffect(() => {
     if (localBox.isEmpty()) return;
-    const key = `furniture:${modelUrl}`;
+    const key = `furniture:${id}`;
     setSunOccluderSource(key, placements.map((p) => furnitureOccluder(localBox, p.position, p.rotationY, p.round)), 0);
     return () => removeSunOccluderSource(key);
-  }, [localBox, modelUrl, placements]);
+  }, [localBox, id, placements]);
 
   // Written once per placement change (instanceMatrices.ts) — drei's <Instances> re-uploaded them every frame.
   const instances = useMemo(

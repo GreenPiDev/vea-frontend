@@ -20,6 +20,9 @@ export const SHADOW_DROP = 0.035;
 /** Peak darkening (0..1) — a frame stands off the wall and blocks more light than a bare canvas. */
 export const SHADOW_STRENGTH_FRAMED = 0.5;
 export const SHADOW_STRENGTH_FRAMELESS = 0.38;
+/** A deep stretcher throws a longer shadow: this much further down per metre beyond a bare canvas's own depth. */
+const DEEP_SHADOW_DROP = 0.6;
+const BARE_CANVAS_DEPTH = 0.03;
 /** Lift off the wall face against z-fighting. */
 const WALL_OFFSET = 0.002;
 
@@ -37,6 +40,7 @@ export interface ArtworkShadowTransform {
 
 export function computeArtworkShadow(data: ArtworkData): ArtworkShadowTransform {
   const border = data.frame ? FRAME_BORDER : 0;
+  const extra = data.frame ? 0 : Math.max((data.stretcher?.depth ?? 0) - BARE_CANVAS_DEPTH, 0);
   const width = data.height * data.aspect + 2 * (border + SHADOW_SPREAD);
   const height = data.height + 2 * (border + SHADOW_SPREAD);
   // Local -Z (toward the wall) rotated into world space: rotationY maps local +Z to (sin, 0, cos).
@@ -46,12 +50,12 @@ export function computeArtworkShadow(data: ArtworkData): ArtworkShadowTransform 
   return {
     position: [
       data.position[0] + sin * back,
-      data.position[1] - SHADOW_DROP,
+      data.position[1] - SHADOW_DROP - extra * DEEP_SHADOW_DROP,
       data.position[2] + cos * back,
     ],
     rotationY: data.rotationY,
     width,
     height,
-    strength: data.frame ? SHADOW_STRENGTH_FRAMED : SHADOW_STRENGTH_FRAMELESS,
+    strength: data.frame || extra > 0 ? SHADOW_STRENGTH_FRAMED : SHADOW_STRENGTH_FRAMELESS,
   };
 }
