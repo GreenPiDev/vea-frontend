@@ -30,7 +30,7 @@ describe('auth domain hooks', () => {
     const queryClient = new QueryClient();
 
     const { result } = renderHook(() => useRequestCode(), { wrapper: wrapper(queryClient) });
-    result.current.mutate('a@b.com');
+    result.current.mutate({ email: 'a@b.com' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -45,13 +45,13 @@ describe('auth domain hooks', () => {
     const queryClient = new QueryClient();
 
     const { result } = renderHook(() => useVerifyCode(), { wrapper: wrapper(queryClient) });
-    result.current.mutate({ email: 'a@b.com', code: '123456' });
+    result.current.mutate({ email: 'a@b.com', code: '123456', remember: true });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({ accessToken: 'jwt-abc' });
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/auth/verify-code'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ email: 'a@b.com', code: '123456' }) }),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ email: 'a@b.com', code: '123456', remember: true }) }),
     );
   });
 

@@ -4,13 +4,15 @@ import toast from 'react-hot-toast';
 import i18n from '../i18n';
 import { getAccessToken, setAccessToken } from '../api/authToken';
 import { Paths } from '../api/paths';
+import { post } from '../api/client';
 import { useCurrentUser, type ApiUser } from '../api/domains/auth';
 
 interface AuthContextValue {
   user: ApiUser | undefined;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (accessToken: string, user: ApiUser) => void;
+  /** `remember` off: signed in only until the tab is closed. */
+  login: (accessToken: string, user: ApiUser, remember?: boolean) => void;
   logout: () => void;
 }
 
@@ -34,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAuthenticated = hasToken && !isError;
 
   const login = useCallback(
-    (accessToken: string, loggedInUser: ApiUser) => {
-      setAccessToken(accessToken);
+    (accessToken: string, loggedInUser: ApiUser, remember = true) => {
+      setAccessToken(accessToken, remember);
       queryClient.setQueryData([Paths.AuthMe], loggedInUser);
       setHasToken(true);
     },
@@ -43,10 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    // Ends the session on the server too. Read the token before it's dropped; a failure (offline,
+    // already expired) changes nothing here — this browser is signed out either way.
+    void post({ path: Paths.AuthLogout }).catch(() => {});
     setAccessToken(null);
     setHasToken(false);
     queryClient.clear();
-    // Not a mutation (no network call) — the global MutationCache toast
+    // Not a mutation — the global MutationCache toast
     // in main.tsx can't cover this, so it's shown directly here.
     toast.success(i18n.t('toastLogoutSuccess'));
   }, [queryClient]);

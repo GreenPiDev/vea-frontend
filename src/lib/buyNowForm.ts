@@ -1,5 +1,7 @@
 import type { BuyNowPayload, PaymentMethod } from './api/domains/checkout';
-import { DEFAULT_COUNTRY_CODE, nationalNumberError, toE164 } from './phone';
+import type { ApiAddress } from './api/domains/account';
+import type { ApiUser } from './api/domains/auth';
+import { DEFAULT_COUNTRY_CODE, nationalNumberError, splitE164, toE164 } from './phone';
 
 // The "Hemen Al" buyer form's pure logic: field rules mirror vea-api's
 // BuyNowDto (so a 400 is rare); the phone is a country code + digits (lib/phone.ts).
@@ -31,6 +33,39 @@ export const EMPTY_BUY_NOW_FORM: BuyNowFormValues = {
   country: 'Türkiye',
   zipCode: '',
 };
+
+const phoneFields = (phone: string | null) => {
+  const split = splitE164(phone);
+  return split && { phoneCountryCode: split.countryCode, phone: split.digits };
+};
+
+/** The buyer's own details from their account, so they aren't typed again. */
+export function fillFromUser(
+  values: BuyNowFormValues,
+  user: Pick<ApiUser, 'firstName' | 'lastName' | 'phone'> | undefined,
+): BuyNowFormValues {
+  if (!user) return values;
+  return {
+    ...values,
+    name: user.firstName ?? values.name,
+    surname: user.lastName ?? values.surname,
+    ...phoneFields(user.phone),
+  };
+}
+
+/** A saved address, with its recipient. */
+export function fillFromAddress(values: BuyNowFormValues, from: ApiAddress): BuyNowFormValues {
+  return {
+    ...values,
+    name: from.name,
+    surname: from.surname,
+    ...phoneFields(from.phone),
+    address: from.address,
+    city: from.city,
+    country: from.country,
+    zipCode: from.zipCode ?? '',
+  };
+}
 
 const LIMITS: Partial<Record<BuyNowField, [number, number]>> = {
   name: [1, 60],

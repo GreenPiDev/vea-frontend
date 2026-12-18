@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useMySales, useOrganizationSales, type ApiSellerOrder } from '../../../lib/api/domains/orders';
 import { useAuth } from '../../../lib/auth/AuthContext';
-import { canShip, orderStage, payoutStage } from '../../../lib/orderDisplay';
+import { ORDER_STAGES, canShip, orderStage, payoutStage } from '../../../lib/orderDisplay';
 import { formatDateTime } from '../orgDetailFormat';
 import { orderDetailPath } from '../../../lib/orderRoutes';
 import { TruckIcon } from '../../layout/icons';
@@ -11,7 +11,7 @@ import Tooltip from '../../layout/Tooltip';
 import { type GenericTableColumn } from '../../common/GenericTable';
 import PagedList from '../../common/PagedList';
 import { usePagedListState } from '../../../lib/usePagedListState';
-import { orderArtworkColumn, orderCommonColumns } from './orderColumns';
+import { orderArtworkColumn, orderCommonColumns, orderListFilters, type OrderListFilters } from './orderColumns';
 import ShipByCountdown from './ShipByCountdown';
 import ShipOrderModal from './ShipOrderModal';
 
@@ -33,7 +33,7 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
   const { user } = useAuth();
   // Both hooks are called (rules of hooks); only the one in scope fetches —
   // the other endpoint would 403 for this role.
-  const list = usePagedListState<Record<string, never>>({});
+  const list = usePagedListState<OrderListFilters>({});
   const artistSales = useMySales(list.params, scope === 'artist');
   const orgSales = useOrganizationSales(list.params, scope === 'organization');
   const query = scope === 'artist' ? artistSales : orgSales;
@@ -112,10 +112,15 @@ export default function SalesList({ scope }: { scope: 'artist' | 'organization' 
 
   return (
     <>
-      <PagedList<ApiSellerOrder, Record<string, never>>
+      <PagedList<ApiSellerOrder, OrderListFilters>
         list={list}
         query={query}
         searchPlaceholder={t('salesSearchPlaceholder')}
+        filters={orderListFilters(t, 'seller', {
+          // The artist's list never holds an unconfirmed transfer (the gallery's does).
+          stages: scope === 'artist' ? ORDER_STAGES.filter((stage) => stage !== 'awaitingPayment') : ORDER_STAGES,
+          payout: true,
+        })}
         columns={[
           orderArtworkColumn(t),
           buyerColumn,

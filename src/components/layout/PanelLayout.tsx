@@ -100,7 +100,21 @@ export default function PanelLayout({
             "linear-gradient(rgba(15, 10, 6, 0.72), rgba(15, 10, 6, 0.72)), url('/landing-hero.webp')",
         }}
       >
-        <div className={`px-6 py-8 ${fullWidth ? 'w-full' : 'max-w-6xl'}`}>{children}</div>
+        <div className={`px-6 py-8 ${fullWidth ? 'w-full' : 'max-w-6xl'}`}>
+          {user?.passwordTemporary && activeSectionId !== 'account' && (
+            <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              {t('accountTemporaryPassword')}
+              <button
+                type="button"
+                onClick={() => onSelectSection('account')}
+                className="cursor-pointer font-semibold underline underline-offset-2"
+              >
+                {t('accountChangePassword')}
+              </button>
+            </p>
+          )}
+          {children}
+        </div>
       </main>
 
       <div

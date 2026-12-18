@@ -47,6 +47,25 @@ export function toE164(countryCode: string, digits: string): string {
   return `${countryCode}${digits}`;
 }
 
+export interface PhoneValue {
+  countryCode: string;
+  digits: string;
+}
+
+// Calling codes are 1 (+1, +7), 3 (these prefixes) or 2 digits long.
+const E164 = /^\+(1|7|(?:2[1-689]|3[578]|42|5[09]|6[789]|8[0578]|9[679])\d|\d{2})(\d+)$/;
+
+/** "+905465566110" → the form's two fields, to prefill it from a saved number. Null if it isn't E.164. */
+export function splitE164(phone: string | null | undefined): PhoneValue | null {
+  const match = E164.exec(phone ?? '');
+  return match && { countryCode: `+${match[1]}`, digits: match[2] };
+}
+
+/** The same, with an empty +90 field when there's no number yet. */
+export function toPhoneValue(phone?: string | null): PhoneValue {
+  return splitE164(phone) ?? { countryCode: DEFAULT_COUNTRY_CODE, digits: '' };
+}
+
 /** "+905465566110" → "+90 546 556 61 10" for reading; anything else unchanged. */
 export function formatPhoneForDisplay(phone: string): string {
   const turkish = /^\+90(5\d{9})$/.exec(phone);

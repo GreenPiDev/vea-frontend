@@ -14,6 +14,7 @@ import SalesList from './orders/SalesList';
 import BankAccountSettings from './BankAccountSettings';
 import RevenuePage from './revenue/RevenuePage';
 import PanelLayout from '../layout/PanelLayout';
+import AccountSettings from './account/AccountSettings';
 import { useCuratorNavItems } from './curatorNavItems';
 
 interface CuratorPanelProps {
@@ -33,7 +34,8 @@ type Section =
   | 'revenue'
   | 'bank-accounts'
   | 'stats'
-  | 'favorites';
+  | 'favorites'
+  | 'account';
 
 const SECTIONS: Section[] = [
   'exhibitions',
@@ -49,6 +51,7 @@ const SECTIONS: Section[] = [
   'bank-accounts',
   'stats',
   'favorites',
+  'account',
 ];
 
 // Admin/curator screen: exhibition creation + artwork placement, split out
@@ -90,9 +93,12 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'my-offers' ||
         section === 'removal-requests' ||
         section === 'stats' ||
-        section === 'favorites'
+        section === 'favorites' ||
+        section === 'account'
       }
     >
+      {section === 'account' && <AccountSettings />}
+
       {section === 'exhibitions' && (
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">

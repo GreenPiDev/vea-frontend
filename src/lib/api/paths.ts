@@ -5,6 +5,17 @@ export const Paths = {
   AuthRequestCode: '/auth/request-code',
   AuthVerifyCode: '/auth/verify-code',
   AuthMe: '/auth/me',
+  AuthLogin: '/auth/login',
+  AuthRegister: '/auth/register',
+  AuthRegisterVerify: '/auth/register/verify',
+  AuthForgotPassword: '/auth/forgot-password',
+  AuthResetPassword: '/auth/reset-password',
+  AuthChangePassword: '/auth/change-password',
+  AuthLogout: '/auth/logout',
+  AuthLogoutOthers: '/auth/logout-others',
+
+  AccountProfile: '/account/profile',
+  AccountAddresses: '/account/addresses',
 
   ArtistProfiles: '/artist-profiles',
   ArtistProfileMe: '/artist-profiles/me',

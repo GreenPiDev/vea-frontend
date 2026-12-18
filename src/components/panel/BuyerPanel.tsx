@@ -4,6 +4,7 @@ import PanelLayout from '../layout/PanelLayout';
 import FavoriteArtworkList from './FavoriteArtworkList';
 import BuyerOfferTable from './BuyerOfferTable';
 import MyOrdersList from './orders/MyOrdersList';
+import AccountSettings from './account/AccountSettings';
 import { useBuyerNavItems } from './buyerNavItems';
 
 interface BuyerPanelProps {
@@ -29,7 +30,7 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
   // 'my-offers' matches the artist/organization panels' URL for the same
   // list (offers this user made); 'offers' there means incoming offers. Any
   // other section — incl. the old /dashboard/buyer/offers — lands here.
-  if (section !== 'orders' && section !== 'my-offers' && section !== 'favorites') {
+  if (section !== 'orders' && section !== 'my-offers' && section !== 'favorites' && section !== 'account') {
     return <Navigate to="/dashboard/buyer/my-offers" replace />;
   }
 
@@ -42,6 +43,8 @@ export default function BuyerPanel({ onBack }: BuyerPanelProps) {
       onBack={onBack}
       fullWidth
     >
+      {section === 'account' && <AccountSettings />}
+
       {section === 'orders' && (
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-white">{t('myOrdersTitle')}</h2>

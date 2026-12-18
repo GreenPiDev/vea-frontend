@@ -115,11 +115,15 @@ export default function AuthBar({ atTop, variant = 'bar' }: AuthBarProps) {
           // overlay would be trapped inside Header's small box instead of
           // covering/centering on the whole viewport.
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/40"
             onClick={() => setShowLogin(false)}
           >
-            <div className="w-full max-w-md px-4" onClick={(e) => e.stopPropagation()}>
-              <Login onSuccess={() => setShowLogin(false)} />
+            {/* min-h-full + outer scroll: centred when it fits, scrollable from the top when it doesn't
+                (the sign-up form on a phone). */}
+            <div className="flex min-h-full items-center justify-center px-4 py-6">
+              <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+                <Login onSuccess={() => setShowLogin(false)} />
+              </div>
             </div>
           </div>,
           document.body

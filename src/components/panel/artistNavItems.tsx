@@ -8,8 +8,7 @@ import {
   OfferMadeIcon,
   PackageIcon,
   PeopleIcon,
-  TruckIcon,
-} from '../layout/icons';
+  TruckIcon, UserIcon } from '../layout/icons';
 
 // Shared between ArtistPanel and any standalone page under its
 // /dashboard/artist/* namespace (e.g. NewArtworkPage) so the sidebar stays
@@ -25,5 +24,6 @@ export function useArtistNavItems(): PanelNavItem[] {
     { id: 'my-offers', label: t('myBuyerOffersTitle'), icon: <OfferMadeIcon /> },
     { id: 'stats', label: t('artistStatsTitle'), icon: <ChartIcon /> },
     { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
+    { id: 'account', label: t('accountTitle'), icon: <UserIcon /> },
   ];
 }

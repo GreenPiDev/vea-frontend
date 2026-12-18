@@ -217,6 +217,21 @@ export default function OrderDetailPage({ onBack, side }: OrderDetailPageProps) 
                 </Card>
               )}
 
+              {order.invoiceInfo && (
+                <Card title={t('invoiceSection')}>
+                  <p className="whitespace-pre-line text-sm text-brand-800">
+                    {formatAddress({ ...order.invoiceInfo, contactName: order.invoiceInfo.title, phone: '' })}
+                  </p>
+                  {order.invoiceInfo.type === 'CORPORATE' && (
+                    <p className="mt-2 text-sm text-brand-700">
+                      {t('invoiceTaxOffice')}: {order.invoiceInfo.taxOffice}
+                      <br />
+                      {t('invoiceTaxNumber')}: {order.invoiceInfo.taxNumber}
+                    </p>
+                  )}
+                </Card>
+              )}
+
               <Card title={t('orderPaymentTitle')}>
                 <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
                   <dt className="text-brand-600">{t('revenuePrice')}</dt>

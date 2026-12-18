@@ -1,8 +1,5 @@
-// Auth domain hooks, following the same factory-based pattern as
-// domains/exhibitions.ts. Auth doesn't fit the generic CRUD factory
-// (request-code/verify-code aren't create/update/remove on a resource),
-// so these are hand-written mutations/query on top of the same
-// get/post primitives from ../client.
+// Auth domain hooks. Auth doesn't fit the generic CRUD factory, so these are
+// hand-written mutations/query on top of the same get/post primitives.
 import { Paths } from '../paths';
 import { get, post } from '../client';
 import { useMutation, useQuery, type UseQueryOptions } from '@tanstack/react-query';
@@ -10,6 +7,10 @@ import { useMutation, useQuery, type UseQueryOptions } from '@tanstack/react-que
 export interface ApiUser {
   id: string;
   email: string;
+  /** Display name, "firstName lastName". */
+  name: string | null;
+  firstName: string | null;
+  lastName: string | null;
   phone: string | null;
   role: 'VISITOR' | 'SELLER' | 'GALLERY_ADMIN' | 'SUPERADMIN';
   /** Set for ADMIN (which org's shared exhibition pool they manage) and for
@@ -20,31 +21,58 @@ export interface ApiUser {
    * invited artist's "Kurum Adı" field). */
   organization: { id: string; name: string } | null;
   createdAt: string;
+  hasPassword: boolean;
+  /** The password was assigned by us — the panel asks for a new one. */
+  passwordTemporary: boolean;
 }
 
-export function useRequestCode() {
-  // devCode: pre-launch convenience since MailService is still a stub with
-  // no real email provider wired up — remove once real emails go out (see
-  // AuthController.requestCode on the backend).
+export interface SignedIn {
+  accessToken: string;
+  user: ApiUser;
+}
+
+export interface CodeSent {
+  status: string;
+  /** Only from a local vea-api with AUTH_ECHO_CODES=true; never in production. */
+  devCode?: string;
+}
+
+export interface SignInContext {
+  remember: boolean;
+  deviceId?: string;
+}
+
+export interface RegisterPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password: string;
+  kvkkAccepted: boolean;
+  accuracyConfirmed: boolean;
+}
+
+// The sign-in form shows its errors inline, next to what caused them.
+const SILENT = { silentToast: true };
+
+function useAuthPost<TPayload, TResult>(path: string) {
   return useMutation({
-    mutationFn: (email: string) =>
-      post<{ status: string; devCode: string }>({ path: Paths.AuthRequestCode, payload: { email } }),
-    // Intermediate step of the login flow — only the final verify-code
-    // mutation's toast should surface to the user, not this one's too.
-    meta: { silentToast: true },
+    mutationFn: (payload: TPayload) => post<TResult>({ path, payload }),
+    meta: SILENT,
   });
 }
 
-export function useVerifyCode() {
-  return useMutation({
-    mutationFn: ({ email, code }: { email: string; code: string }) =>
-      post<{ accessToken: string; user: ApiUser }>({
-        path: Paths.AuthVerifyCode,
-        payload: { email, code },
-      }),
-    meta: { successKey: 'toastLoginSuccess', errorKey: 'toastLoginError' },
-  });
-}
+export const useLogin = () =>
+  useAuthPost<{ email: string; password: string } & SignInContext, SignedIn>(Paths.AuthLogin);
+export const useRegister = () => useAuthPost<RegisterPayload, CodeSent & { registrationId: string }>(Paths.AuthRegister);
+export const useVerifyRegistration = () =>
+  useAuthPost<{ registrationId: string; code: string } & SignInContext, SignedIn>(Paths.AuthRegisterVerify);
+export const useRequestCode = () => useAuthPost<{ email: string }, CodeSent>(Paths.AuthRequestCode);
+export const useVerifyCode = () =>
+  useAuthPost<{ email: string; code: string } & SignInContext, SignedIn>(Paths.AuthVerifyCode);
+export const useForgotPassword = () => useAuthPost<{ email: string }, CodeSent>(Paths.AuthForgotPassword);
+export const useResetPassword = () =>
+  useAuthPost<{ email: string; code: string; password: string } & SignInContext, SignedIn>(Paths.AuthResetPassword);
 
 export function useCurrentUser(options?: Omit<UseQueryOptions<ApiUser>, 'queryKey' | 'queryFn'>) {
   return useQuery<ApiUser>({

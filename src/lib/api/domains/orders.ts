@@ -2,6 +2,7 @@
 // Buyer: "Siparişlerim" (track, confirm delivery). Artist: "Satışlarım".
 // Gallery admin: "Satışlar" (every sale of its artists, refunds). Shipping
 // (carrier + tracking number) is done by the artist or a gallery admin.
+import type { InvoiceInfo } from './checkout';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { patch, post } from '../client';
 import { useApiGet, useApiGetPaged } from '../factory';
@@ -53,6 +54,8 @@ export interface ApiOrder {
   /** While a bank transfer is awaited (status ACCEPTED): until when the artwork is held. */
   paymentDeadline: string | null;
   shippingAddress: OrderAddress | null;
+  /** Detail page, buyer and gallery admin only. Null = an individual invoice to the buyer at the delivery address. */
+  invoiceInfo?: InvoiceInfo | null;
   /** Business days the seller promised (the artwork's shippingDays when bought). Null on older bid orders. */
   shippingDays: number | null;
   /** When the seller must have handed the order to the carrier: the payment + shippingDays business days. Null until the payment is confirmed. */

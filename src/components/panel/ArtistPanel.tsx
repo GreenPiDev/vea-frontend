@@ -12,15 +12,16 @@ import BuyerOfferTable from './BuyerOfferTable';
 import MyOrdersList from './orders/MyOrdersList';
 import SalesList from './orders/SalesList';
 import PanelLayout from '../layout/PanelLayout';
+import AccountSettings from './account/AccountSettings';
 import { useArtistNavItems } from './artistNavItems';
 
 interface ArtistPanelProps {
   onBack: () => void;
 }
 
-type Section = 'profile' | 'artworks' | 'sales' | 'offers' | 'orders' | 'my-offers' | 'stats' | 'favorites';
+type Section = 'profile' | 'artworks' | 'sales' | 'offers' | 'orders' | 'my-offers' | 'stats' | 'favorites' | 'account';
 
-const SECTIONS: Section[] = ['profile', 'artworks', 'sales', 'offers', 'orders', 'my-offers', 'stats', 'favorites'];
+const SECTIONS: Section[] = ['profile', 'artworks', 'sales', 'offers', 'orders', 'my-offers', 'stats', 'favorites', 'account'];
 
 export default function ArtistPanel({ onBack }: ArtistPanelProps) {
   const { t } = useTranslation();
@@ -51,7 +52,8 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         section === 'my-offers' ||
         section === 'artworks' ||
         section === 'stats' ||
-        section === 'favorites'
+        section === 'favorites' ||
+        section === 'account'
       }
     >
       {isLoading && null}
@@ -90,7 +92,9 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         </div>
       )}
 
-      {hasNoProfile && <ArtistProfileForm />}
+      {section === 'account' && <AccountSettings />}
+
+      {hasNoProfile && section !== 'account' && <ArtistProfileForm />}
 
       {profile && section === 'profile' && (
         <div className="flex flex-col gap-4">

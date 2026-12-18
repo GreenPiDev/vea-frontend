@@ -65,6 +65,7 @@ function roleRoutes(role: string | undefined, onBack: () => void) {
       return (
         <Routes>
           <Route path="admin/organizations" element={<SuperAdminPanel onBack={onBack} />} />
+          <Route path="admin/account" element={<SuperAdminPanel onBack={onBack} section="account" />} />
           <Route path="admin/users" element={<SuperAdminPanel onBack={onBack} section="users" />} />
           <Route
             path="admin/organizations/:organizationId"

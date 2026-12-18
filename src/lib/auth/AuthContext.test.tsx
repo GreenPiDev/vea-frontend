@@ -26,6 +26,7 @@ describe('AuthContext', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('starts unauthenticated with no stored token', () => {
@@ -40,7 +41,20 @@ describe('AuthContext', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const queryClient = new QueryClient();
-    const user = { id: '1', email: 'a@b.com', phone: null, role: 'VISITOR' as const, organizationId: null, organization: null, createdAt: 'x' };
+    const user = {
+      id: '1',
+      email: 'a@b.com',
+      name: null,
+      firstName: null,
+      lastName: null,
+      phone: null,
+      role: 'VISITOR' as const,
+      organizationId: null,
+      organization: null,
+      createdAt: 'x',
+      hasPassword: true,
+      passwordTemporary: false,
+    };
 
     const { result } = renderHook(() => useAuth(), { wrapper: wrapper(queryClient) });
 
@@ -61,7 +75,20 @@ describe('AuthContext', () => {
       .mockResolvedValue(jsonResponse({ id: '1', email: 'a@b.com', phone: null, role: 'VISITOR', createdAt: 'x' }));
     vi.stubGlobal('fetch', fetchMock);
     const queryClient = new QueryClient();
-    const user = { id: '1', email: 'a@b.com', phone: null, role: 'VISITOR' as const, organizationId: null, organization: null, createdAt: 'x' };
+    const user = {
+      id: '1',
+      email: 'a@b.com',
+      name: null,
+      firstName: null,
+      lastName: null,
+      phone: null,
+      role: 'VISITOR' as const,
+      organizationId: null,
+      organization: null,
+      createdAt: 'x',
+      hasPassword: true,
+      passwordTemporary: false,
+    };
 
     const { result } = renderHook(() => useAuth(), { wrapper: wrapper(queryClient) });
     act(() => result.current.login('jwt-abc', user));
@@ -70,6 +97,11 @@ describe('AuthContext', () => {
     act(() => result.current.logout());
 
     expect(getAccessToken()).toBeNull();
+    // The server is told, with the token that's being dropped.
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/logout'),
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer jwt-abc' }) }),
+    );
     expect(result.current.isAuthenticated).toBe(false);
   });
 });

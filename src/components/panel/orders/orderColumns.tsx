@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next';
 import type { GenericTableColumn } from '../../common/GenericTable';
 import type { ApiOrder } from '../../../lib/api/domains/orders';
-import { ORDER_STAGE_TONE, orderStage, orderStageKey } from '../../../lib/orderDisplay';
+import { ORDER_STAGES, ORDER_STAGE_TONE, orderStage, orderStageKey, type OrderStage } from '../../../lib/orderDisplay';
+import type { PagedListFilter } from '../../common/PagedList';
 import { formatAmount } from '../offerDisplay';
 import { formatDateTime } from '../orgDetailFormat';
 
@@ -80,4 +81,44 @@ export function orderCommonColumns<T extends ApiOrder>(
         ),
     },
   ];
+}
+
+// Filters of the order tables, sent to vea-api as-is (orders/order-filters.ts).
+export type OrderListFilters = {
+  stage?: OrderStage;
+  paymentMethod?: ApiOrder['paymentMethod'];
+  payout?: 'due' | 'paid';
+};
+
+export function orderListFilters(
+  t: TFunction,
+  side: 'buyer' | 'seller',
+  { stages = ORDER_STAGES, payout = false }: { stages?: readonly OrderStage[]; payout?: boolean } = {},
+): PagedListFilter<OrderListFilters>[] {
+  const filters: PagedListFilter<OrderListFilters>[] = [
+    {
+      key: 'stage',
+      label: t('orderColStatus'),
+      options: stages.map((stage) => ({ value: stage, label: t(orderStageKey(stage, side)) })),
+    },
+    {
+      key: 'paymentMethod',
+      label: t('orderPaymentMethod'),
+      options: [
+        { value: 'CARD', label: t('buyNowMethodCard') },
+        { value: 'BANK_TRANSFER', label: t('buyNowMethodTransfer') },
+      ],
+    },
+  ];
+  if (payout) {
+    filters.push({
+      key: 'payout',
+      label: t('orderColPayout'),
+      options: [
+        { value: 'due', label: t('payoutDue') },
+        { value: 'paid', label: t('payoutPaid') },
+      ],
+    });
+  }
+  return filters;
 }

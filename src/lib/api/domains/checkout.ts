@@ -23,6 +23,20 @@ export interface BuyNowAvailability {
   };
 }
 
+/** Who the invoice is for (vea-api's InvoiceDto; kept on the order). */
+export interface InvoiceInfo {
+  type: 'INDIVIDUAL' | 'CORPORATE';
+  /** Full name, or the company's registered title. */
+  title: string;
+  /** Company only. */
+  taxOffice?: string;
+  taxNumber?: string;
+  address: string;
+  city: string;
+  country: string;
+  zipCode?: string;
+}
+
 /** Mirrors vea-api's BuyNowDto. Price/currency/seller are never sent — the backend takes them from the artwork. */
 export interface BuyNowPayload {
   name: string;
@@ -35,6 +49,8 @@ export interface BuyNowPayload {
   city: string;
   country: string;
   zipCode?: string;
+  /** Left out = an individual invoice to the buyer at the delivery address. */
+  invoice?: InvoiceInfo;
   /** Language of iyzico's payment page. */
   locale: 'tr' | 'en';
 }

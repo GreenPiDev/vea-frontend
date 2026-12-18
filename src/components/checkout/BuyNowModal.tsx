@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { Artwork } from '../3d/artworks';
@@ -14,9 +14,20 @@ import { orderDetailPath } from '../../lib/orderRoutes';
 import BankTransferDetails from './BankTransferDetails';
 import PhoneInput from '../common/PhoneInput';
 import { sanitizeNationalNumber } from '../../lib/phone';
+import { useAddresses, useAddressMutations, type ApiAddress } from '../../lib/api/domains/account';
+import {
+  EMPTY_INVOICE_FORM,
+  toInvoicePayload,
+  validateInvoiceForm,
+  type InvoiceField,
+  type InvoiceFormValues,
+} from '../../lib/invoiceForm';
+import InvoiceFields from './InvoiceFields';
 import {
   EMPTY_BUY_NOW_FORM,
   buyNowErrorKey,
+  fillFromAddress,
+  fillFromUser,
   toBuyNowPayload,
   validateBuyNowForm,
   type BuyNowField,
@@ -65,7 +76,15 @@ export default function BuyNowModal({
     offerId: string;
     details: BankTransferInstructions;
   } | null>(null);
-  const [values, setValues] = useState<BuyNowFormValues>(EMPTY_BUY_NOW_FORM);
+  const [values, setValues] = useState<BuyNowFormValues>(() => fillFromUser(EMPTY_BUY_NOW_FORM, user));
+  const [invoice, setInvoice] = useState<InvoiceFormValues>(EMPTY_INVOICE_FORM);
+  const [invoiceErrors, setInvoiceErrors] = useState<Partial<Record<InvoiceField, string>>>({});
+  const { data: addresses } = useAddresses();
+  const { createQuietly } = useAddressMutations();
+  // The saved address the form currently shows unchanged; null = typed by hand.
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const [saveAddress, setSaveAddress] = useState(true);
+  const edited = useRef(false);
   const [errors, setErrors] = useState<Partial<Record<BuyNowField, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Stays true after success too: the browser is leaving for iyzico.
@@ -85,7 +104,28 @@ export default function BuyNowModal({
   const priceLabel = total != null ? money(total) : null;
   const cardFee = method === 'CARD' ? (quote?.card?.buyerFee ?? 0) : 0;
 
+  function applyAddress(address: ApiAddress) {
+    edited.current = true;
+    setValues((v) => fillFromAddress(v, address));
+    setAddressId(address.id);
+    setErrors({});
+    setSubmitError(null);
+  }
+
+  // The default address, once the list is here — unless the buyer already started typing.
+  useEffect(() => {
+    if (addresses?.[0] && !edited.current) applyAddress(addresses[0]);
+  }, [addresses]);
+
+  function typeNewAddress() {
+    setAddressId(null);
+    setValues((v) => ({ ...v, address: '', city: '', zipCode: '', country: EMPTY_BUY_NOW_FORM.country }));
+  }
+
   function setField(field: BuyNowField, value: string) {
+    edited.current = true;
+    // Changing where it goes makes it a different address from the saved one.
+    if (field === 'address' || field === 'city' || field === 'zipCode' || field === 'country') setAddressId(null);
     setValues((v) => ({ ...v, [field]: value }));
     setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
     setSubmitError(null);
@@ -95,18 +135,37 @@ export default function BuyNowModal({
     e.preventDefault();
     if (!artwork.artworkId || startBuyNow.isPending || redirecting) return;
     const found = validateBuyNowForm(values, method);
+    const foundInvoice = validateInvoiceForm(invoice);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setInvoiceErrors(foundInvoice);
+    if (Object.keys(found).length > 0 || Object.keys(foundInvoice).length > 0) return;
 
     const locale = i18n.language === 'en' ? 'en' : 'tr';
+    const payload = toBuyNowPayload(values, locale, method);
     startBuyNow.mutate(
       {
         artworkId: artwork.artworkId,
-        payload: toBuyNowPayload(values, locale, method),
+        payload: { ...payload, invoice: toInvoicePayload(invoice, payload) },
       },
       {
-        onSuccess: (started) => {
+        onSuccess: async (started) => {
+          // Before leaving for iyzico, or the request is cut off. Failing to save never blocks the purchase.
+          if (!addressId && saveAddress) {
+            setRedirecting(true);
+            const { name, surname, phone, address, city, country, zipCode } = payload;
+            await createQuietly({
+              title: t('addressDefaultTitle'),
+              name,
+              surname,
+              phone,
+              address,
+              city,
+              country,
+              ...(zipCode && { zipCode }),
+            }).catch(() => {});
+          }
           if (started.method === 'BANK_TRANSFER') {
+            setRedirecting(false);
             setTransfer({
               offerId: started.offerId,
               details: started.bankTransfer,
@@ -336,6 +395,18 @@ export default function BuyNowModal({
               </div>
 
               <p className={`${label} mt-7`}>{t('buyNowAddressSection')}</p>
+              {!!addresses?.length && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {addresses.map((a) => (
+                    <AddressChip key={a.id} selected={addressId === a.id} disabled={busy} onClick={() => applyAddress(a)}>
+                      <span className="font-medium">{a.title}</span> · {a.city}
+                    </AddressChip>
+                  ))}
+                  <AddressChip selected={addressId === null} disabled={busy} onClick={typeNewAddress}>
+                    {t('buyNowOtherAddress')}
+                  </AddressChip>
+                </div>
+              )}
               <div className="mt-3 grid grid-cols-1 gap-4 @md:grid-cols-2">
                 {field('address', 'buyNowAddress', {
                   autoComplete: 'street-address',
@@ -355,6 +426,31 @@ export default function BuyNowModal({
                   maxLength: 60,
                 })}
               </div>
+
+              {!addressId && (
+                <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-brand-800">
+                  <input
+                    type="checkbox"
+                    checked={saveAddress}
+                    onChange={(e) => setSaveAddress(e.target.checked)}
+                    disabled={busy}
+                    className="h-4 w-4 accent-brand-800"
+                  />
+                  {t('buyNowSaveAddress')}
+                </label>
+              )}
+
+              <p className={`${label} mt-7`}>{t('invoiceSection')}</p>
+              <InvoiceFields
+                values={invoice}
+                onChange={(next) => {
+                  setInvoice(next);
+                  setInvoiceErrors({});
+                  setSubmitError(null);
+                }}
+                errors={invoiceErrors}
+                disabled={busy}
+              />
 
               <p className="mt-6 flex items-start gap-2.5 rounded-lg border border-brand-200 bg-white/60 px-4 py-3 text-sm text-brand-700">
                 <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
@@ -401,5 +497,31 @@ export default function BuyNowModal({
         )}
       </div>
     </div>
+  );
+}
+
+function AddressChip({
+  selected,
+  disabled,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={`cursor-pointer rounded-lg border bg-white px-3 py-2 text-sm text-brand-900 disabled:cursor-not-allowed disabled:opacity-50 ${
+        selected ? 'border-brand-700 ring-2 ring-brand-200' : 'border-brand-300'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

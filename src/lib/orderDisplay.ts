@@ -3,7 +3,9 @@ import type { ApiOrder } from './api/domains/orders';
 // How an order reads in the panels — one place for the status label, its
 // colour, and which actions it offers, so buyer/artist/gallery lists agree.
 
-export type OrderStage = 'awaitingPayment' | 'toShip' | 'shipped' | 'delivered' | 'refunded' | 'cancelled';
+export const ORDER_STAGES = ['awaitingPayment', 'toShip', 'shipped', 'delivered', 'refunded', 'cancelled'] as const;
+// vea-api's orders/order-filters.ts mirrors orderStage() for the tables' status filter — keep them in sync.
+export type OrderStage = (typeof ORDER_STAGES)[number];
 
 export function orderStage(order: Pick<ApiOrder, 'status' | 'refunded'>): OrderStage {
   if (order.refunded) return 'refunded';

@@ -64,22 +64,27 @@ export default function PagedList<T, F extends ListFilters>({
           placeholder={searchPlaceholder}
           status={isFetching && !isLoading ? t('listLoading') : data ? t('listResultCount', { count: data.total }) : undefined}
         />
-        {filters.map((filter) => (
-          <select
-            key={filter.key}
-            aria-label={filter.label}
-            value={list.filters[filter.key] ?? ''}
-            onChange={(e) => list.setFilter(filter.key, (e.target.value || undefined) as F[typeof filter.key])}
-            className={listFilterSelectClass}
-          >
-            <option value="">{t('listFilterAll', { label: filter.label })}</option>
-            {filter.options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+        {/* Phone: the filters share one row under the search box, each an equal slice. */}
+        {filters.length > 0 && (
+          <div className="flex w-full gap-2 sm:w-auto">
+            {filters.map((filter) => (
+              <select
+                key={filter.key}
+                aria-label={filter.label}
+                value={list.filters[filter.key] ?? ''}
+                onChange={(e) => list.setFilter(filter.key, (e.target.value || undefined) as F[typeof filter.key])}
+                className={`${listFilterSelectClass} flex-1 sm:flex-none`}
+              >
+                <option value="">{t('listFilterAll', { label: filter.label })}</option>
+                {filter.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             ))}
-          </select>
-        ))}
+          </div>
+        )}
       </div>
 
       <GenericTable

@@ -3,7 +3,7 @@ import { CloseIcon, SearchIcon } from '../layout/icons';
 
 // Filter selects shown next to a SearchField: same height, border and focus ring.
 export const listFilterSelectClass =
-  'h-11 cursor-pointer rounded-lg border border-brand-200 bg-white px-3 text-sm text-brand-900 shadow-sm outline-none transition-colors hover:border-brand-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200';
+  'h-11 min-w-0 cursor-pointer truncate rounded-lg border border-brand-200 bg-white px-2 text-sm sm:px-3 text-brand-900 shadow-sm outline-none transition-colors hover:border-brand-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200';
 
 interface SearchFieldProps {
   value: string;

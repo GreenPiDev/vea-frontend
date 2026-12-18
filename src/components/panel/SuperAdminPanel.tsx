@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import OrganizationList from './OrganizationList';
 import AllUsersList from './users/AllUsersList';
 import PanelLayout from '../layout/PanelLayout';
+import AccountSettings from './account/AccountSettings';
 import { useSuperAdminNavItems } from './superAdminNavItems';
 
 interface SuperAdminPanelProps {
   onBack: () => void;
-  section?: 'organizations' | 'users';
+  section?: 'organizations' | 'users' | 'account';
 }
 
 // Platform-vendor screen (SUPERADMIN role only): create Organizations and
@@ -33,6 +34,7 @@ export default function SuperAdminPanel({ onBack, section = 'organizations' }: S
       fullWidth
     >
       {section === 'organizations' && <OrganizationList />}
+      {section === 'account' && <AccountSettings />}
       {section === 'users' && (
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('usersTitle')}</h2>

@@ -8,6 +8,7 @@ import {
   sanitizeCountryCode,
   sanitizeNationalNumber,
   toE164,
+  splitE164,
 } from './phone';
 
 describe('country code', () => {
@@ -87,5 +88,19 @@ describe('caretAfterDigits', () => {
     expect(caretAfterDigits(shown, 4)).toBe(5);
     expect(caretAfterDigits(shown, 10)).toBe(13);
     expect(caretAfterDigits(shown, 99)).toBe(13);
+  });
+});
+
+describe('splitE164', () => {
+  it('puts a saved number back into the two fields', () => {
+    expect(splitE164('+905465566110')).toEqual({ countryCode: '+90', digits: '5465566110' });
+    expect(splitE164('+14155550123')).toEqual({ countryCode: '+1', digits: '4155550123' });
+    expect(splitE164('+994501234567')).toEqual({ countryCode: '+994', digits: '501234567' });
+    expect(splitE164('+491511234567')).toEqual({ countryCode: '+49', digits: '1511234567' });
+  });
+
+  it('is null for a missing or malformed number', () => {
+    expect(splitE164(null)).toBeNull();
+    expect(splitE164('0546 556 61 10')).toBeNull();
   });
 });

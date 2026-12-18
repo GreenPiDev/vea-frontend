@@ -12,8 +12,7 @@ import {
   RemovalRequestIcon,
   RevenueIcon,
   TemplateIcon,
-  TruckIcon,
-} from '../layout/icons';
+  TruckIcon, UserIcon } from '../layout/icons';
 
 // Shared between CuratorPanel and any standalone page under its
 // /dashboard/organization/* namespace (e.g. NewExhibitionPage) so the
@@ -35,5 +34,6 @@ export function useCuratorNavItems(): PanelNavItem[] {
     { id: 'bank-accounts', label: t('bankAccountsTitle'), icon: <BankIcon /> },
     { id: 'stats', label: t('curatorStatsTitle'), icon: <ChartIcon /> },
     { id: 'favorites', label: t('favoritesTitle'), icon: <HeartIcon /> },
+    { id: 'account', label: t('accountTitle'), icon: <UserIcon /> },
   ];
 }

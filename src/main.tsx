@@ -23,6 +23,7 @@ import PullToRefresh from './components/common/PullToRefresh'
 const App = lazy(() => import('./App.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 // iyzico'dan dönüş — sadece ödeme yapan bir alıcının açtığı ekran, kendi parçasında.
+const LegalKvkk = lazy(() => import('./pages/LegalKvkk.tsx'))
 const PaymentResult = lazy(() => import('./pages/PaymentResult.tsx'))
 
 // Yeni bir deploy eski parça dosyalarını kaldırınca, önceden açılmış bir sekme olmayan bir parçayı
@@ -153,6 +154,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/home" element={<App />} />
               <Route path="/exhibition/:id" element={<App />} />
               <Route path="/dashboard/*" element={<Dashboard />} />
+              <Route path="/legal/kvkk" element={<LegalKvkk />} />
               <Route path="/payment/result" element={<PaymentResult />} />
             </Routes>
           </Suspense>
