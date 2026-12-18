@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import AuthBar from "../auth/AuthBar";
 import LanguageSwitcher from "../common/LanguageSwitcher";
 import NotificationBell from "../notifications/NotificationBell";
@@ -11,7 +11,15 @@ interface HeaderProps {
   /** Scrollable element to watch for show/hide + color transitions. Falls
    * back to `window` when omitted (e.g. a normal document-flow page). */
   scrollTargetRef?: RefObject<HTMLElement | null>;
+  /** Light page: the bar is solid from the start (its transparent state is white text for dark pages). */
+  solid?: boolean;
 }
+
+// The site's two ways in: walking the exhibitions, or browsing the works like a shop.
+const NAV_LINKS = [
+  { to: "/home", labelKey: "navExhibitions" },
+  { to: "/artworks", labelKey: "navArtworks" },
+];
 
 const TOP_THRESHOLD = 8;
 const DIRECTION_THRESHOLD = 4;
@@ -20,7 +28,7 @@ const DIRECTION_THRESHOLD = 4;
 // down, slides back in on scroll up, and swaps from transparent to a solid
 // "milky coffee" brand tone once the page has scrolled away from the top —
 // mirrors the auto-hide nav pattern of most marketing sites.
-export default function Header({ scrollTargetRef }: HeaderProps) {
+export default function Header({ scrollTargetRef, solid = false }: HeaderProps) {
   const { t } = useTranslation();
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
@@ -57,7 +65,7 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
   }, [scrollTargetRef]);
 
   // An open menu panel is light, so the bar above it goes solid too.
-  const transparent = atTop && !menuOpen;
+  const transparent = atTop && !menuOpen && !solid;
 
   return (
     <header
@@ -65,6 +73,7 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
         hidden ? "-translate-y-full" : "translate-y-0"
       } ${transparent ? "bg-transparent" : "bg-brand-200/90 shadow-sm backdrop-blur-md"}`}
     >
+      <div className="flex min-w-0 items-center gap-8">
       <Link
         to="/home"
         className={`min-w-0 truncate text-base font-semibold tracking-wide transition-colors duration-300 sm:text-lg ${
@@ -73,13 +82,29 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
       >
         {t("headerBrandTitle")}
       </Link>
+      <nav className="hidden flex-shrink-0 items-center gap-6 sm:flex">
+        {NAV_LINKS.map(({ to, labelKey }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `border-b-2 py-1 text-sm font-medium transition-colors duration-300 ${
+                transparent ? "text-white hover:text-brand-200" : "text-brand-900 hover:text-brand-600"
+              } ${isActive ? "border-current" : "border-transparent"}`
+            }
+          >
+            {t(labelKey)}
+          </NavLink>
+        ))}
+      </nav>
+      </div>
 
       <div className="hidden flex-shrink-0 items-center gap-4 sm:flex">
-        <LanguageSwitcher atTop={atTop} />
-        <span className={atTop ? "text-white/30" : "text-brand-900/30"} aria-hidden="true">
+        <LanguageSwitcher atTop={transparent} />
+        <span className={transparent ? "text-white/30" : "text-brand-900/30"} aria-hidden="true">
           |
         </span>
-        <AuthBar atTop={atTop} />
+        <AuthBar atTop={transparent} />
       </div>
 
       <div className="flex flex-shrink-0 items-center gap-1 sm:hidden">
@@ -104,9 +129,24 @@ export default function Header({ scrollTargetRef }: HeaderProps) {
           menuOpen ? "block" : "hidden"
         }`}
         onClick={(e) => {
-          if ((e.target as HTMLElement).closest("button")) setMenuOpen(false);
+          if ((e.target as HTMLElement).closest("button, a")) setMenuOpen(false);
         }}
       >
+        <nav className="border-b border-brand-200 pb-1">
+          {NAV_LINKS.map(({ to, labelKey }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `block rounded-md px-3 py-3 text-base font-medium text-brand-900 hover:bg-brand-100 ${
+                  isActive ? "bg-brand-100" : ""
+                }`
+              }
+            >
+              {t(labelKey)}
+            </NavLink>
+          ))}
+        </nav>
         <div className="px-3 py-3">
           <LanguageSwitcher />
         </div>

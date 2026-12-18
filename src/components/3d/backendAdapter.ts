@@ -8,6 +8,7 @@
 // (EXHIBITIONS/ARTWORKS, vitrin-N) were removed before launch (2026-11-25), so
 // a "template" sceneConfig always resolves against a backend
 // ExhibitionTemplate.
+import { toArtworkInfo } from "../../lib/artworkInfo";
 import type {
   ApiExhibition,
   ApiExhibitionArtwork,
@@ -40,7 +41,6 @@ import { builtinFurnitureDef } from "./builtinFurniture";
 import { partitionRuns, type Partition, type PartitionSpec } from "./partitions";
 import type { GlassFrontSpec, GlassFrontWall } from "./glassFront";
 import type { SkylightSpec } from "./skylight";
-import i18n from "../../lib/i18n";
 import { artworkDisplaySize } from "./artworkDisplayScale";
 
 /**
@@ -146,11 +146,8 @@ function toRenderableArtwork(
     ...(floorY ? { floorY } : {}),
     ...hung,
     id: link.id,
-    title: artwork.title,
-    artist: artwork.artistDisplayName || artwork.artistProfile?.displayName || i18n.t("artworkUnknownArtist"),
-    year: artwork.yearCreated ? String(artwork.yearCreated) : "",
+    ...toArtworkInfo(artwork),
     exhibitionId,
-    image: artwork.imageUrl,
     aspect: artworkDisplaySize(artwork).aspect,
     height: placement.height,
     // No frame mesh either way: framed: true means the uploaded image already shows its own frame, and an
@@ -159,20 +156,6 @@ function toRenderableArtwork(
     position: floorY ? [placement.position[0], placement.position[1] + floorY, placement.position[2]] : placement.position,
     rotationY: placement.rotationY,
     artworkId: link.artworkId,
-    technique: artwork.technique,
-    framed: artwork.framed,
-    category: artwork.category,
-    heightCm: artwork.heightCm,
-    widthCm: artwork.widthCm,
-    story: artwork.story,
-    note: artwork.note,
-    priceAmount: artwork.priceAmount,
-    currency: artwork.currency,
-    maxDiscountPercent: artwork.maxDiscountPercent,
-    shippingDays: artwork.shippingDays,
-    status: artwork.status,
-    sellerId: artwork.artistProfile?.userId,
-    hasApprovedOffer: artwork.hasApprovedOffer,
   };
 }
 

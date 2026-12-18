@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 // Site'ye ilk giren ziyaretçinin gördüğü karşılama ekranı — doğrudan
 // header+sergi kartları ekranına (/home) düşmek yerine, önce marka/vizyonu
-// anlatan tek bir CTA ile o ekrana yönlendiriyor.
+// anlatan iki yol sunuyor: sergileri gezmek (/home) ya da eserlere mağaza gibi göz atmak (/artworks).
 // landing-hero.webp: Louvre Grande Galerie (Cheng-en Cheng, Wikimedia Commons,
 // CC BY-SA 2.0) — alt köşedeki atıf bu lisansın gerektirdiği tek koşul.
 export default function Landing() {
@@ -29,12 +29,20 @@ export default function Landing() {
         {t("landingTitle")}
       </h1>
       <p className="max-w-lg text-base text-brand-100/80 sm:text-lg">{t("landingSubtitle")}</p>
-      <button
-        onClick={() => navigate("/home")}
-        className="mt-4 rounded-full bg-brand-600 px-8 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:bg-brand-500"
-      >
-        {t("landingEnterCta")}
-      </button>
+      <div className="mt-4 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
+        <button
+          onClick={() => navigate("/home")}
+          className="cursor-pointer rounded-full border border-brand-600 bg-brand-600 px-8 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:border-brand-500 hover:bg-brand-500"
+        >
+          {t("landingEnterCta")}
+        </button>
+        <button
+          onClick={() => navigate("/artworks")}
+          className="cursor-pointer rounded-full border border-white/70 bg-brand-950/30 px-8 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:bg-white hover:text-brand-950"
+        >
+          {t("landingShopCta")}
+        </button>
+      </div>
       <a
         href="https://commons.wikimedia.org/wiki/File:Grande_Galerie,_Louvre_Museum,_25_September_2019_01.jpg"
         target="_blank"

@@ -1,16 +1,17 @@
 import { currentIntlLocale } from '../lib/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Artwork } from './3d/artworks';
+import { Link } from 'react-router-dom';
+import type { ArtworkInfo } from '../lib/artworkInfo';
 import { useAuth } from '../lib/auth/AuthContext';
 import { useCreateOffer, useMyOfferForArtwork } from '../lib/api/domains/offers';
 import { formatDate } from './panel/orgDetailFormat';
 import { useRecordArtworkView } from '../lib/api/domains/exhibitions';
 import { getViewSessionId } from '../lib/viewSession';
 import Login from './auth/Login';
-import { CheckIcon, CloseIcon, CopyIcon, EyeIcon, HeartIcon, InfoIcon, PeopleIcon, ShareIcon } from './layout/icons';
+import { CheckIcon, CloseIcon, CopyIcon, EyeIcon, GalleryIcon, HeartIcon, InfoIcon, PeopleIcon, ShareIcon } from './layout/icons';
 import { copyToClipboard } from '../lib/copyToClipboard';
-import { artworkShareUrl } from '../lib/share';
+import { artworkInExhibitionPath, artworkPagePath, artworkShareUrl } from '../lib/share';
 import { useShareLink } from '../lib/useShareLink';
 import Tooltip from './layout/Tooltip';
 import { useIsArtworkSold } from '../lib/liveSoldArtworks';
@@ -24,7 +25,7 @@ import { useBuyNowAvailability } from '../lib/api/domains/checkout';
 import BuyNowModal from './checkout/BuyNowModal';
 import ArtworkQuestions from './questions/ArtworkQuestions';
 
-const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
+const STATUS_KEYS: Record<NonNullable<ArtworkInfo['status']>, string> = {
   DRAFT: 'statusDraft',
   LISTED: 'statusListed',
   IN_EXHIBITION: 'statusInExhibition',
@@ -32,7 +33,7 @@ const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
   ARCHIVED: 'statusArchived',
 };
 
-const CATEGORY_KEYS: Record<NonNullable<Artwork['category']>, string> = {
+const CATEGORY_KEYS: Record<NonNullable<ArtworkInfo['category']>, string> = {
   PAINTING: 'categoryPainting',
   SCULPTURE: 'categorySculpture',
   PHOTOGRAPHY: 'categoryPhotography',
@@ -44,14 +45,23 @@ const CARD_MAGNIFIER = { width: 220, height: 150, zoom: 2.2 };
 const LIGHTBOX_MAGNIFIER = { width: 320, height: 220, zoom: 1.8 };
 
 interface ArtworkDetailCardProps {
-  artwork: Artwork;
-  exhibitionId: string;
-  onClose: () => void;
+  artwork: ArtworkInfo;
+  /**
+   * The exhibition the card is open in. Null: `variant="page"` — the artwork's
+   * own page (pages/ArtworkPage.tsx), in the page's flow instead of over it.
+   */
+  exhibitionId: string | null;
+  /** Page only: the live exhibition the work hangs in, for "see it in the exhibition". */
+  onShowIn?: { id: string; title: string } | null;
+  onClose?: () => void;
   /** Phones/tablets: take the whole screen (image left, details right) instead of a floating card. */
   fullscreen?: boolean;
 }
 
 /**
+ * Also the body of the artwork's own page, so buying, offers, favorites and
+ * questions work the same on both sides of the site.
+ *
  * Opened from the "i" icon rendered over the 3D scene (see App.tsx /
  * ArtworkIconProjector.tsx) — shows the painting's details and, for a real
  * (backend-sourced, purchasable) artwork, a "make an offer" form and, where
@@ -59,8 +69,15 @@ interface ArtworkDetailCardProps {
  * handles releasing/re-acquiring pointer lock around this card's lifetime;
  * this component only deals with its own content and close affordances.
  */
-export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, fullscreen = false }: ArtworkDetailCardProps) {
+export default function ArtworkDetailCard({
+  artwork,
+  exhibitionId,
+  onShowIn,
+  onClose,
+  fullscreen = false,
+}: ArtworkDetailCardProps) {
   const { t, i18n } = useTranslation();
+  const isPage = exhibitionId === null;
   const { user, isAuthenticated } = useAuth();
   const createOffer = useCreateOffer();
   const recordView = useRecordArtworkView();
@@ -86,7 +103,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   function handleShareClick() {
     if (!artwork.artworkId) return;
     void share({
-      url: artworkShareUrl(exhibitionId, artwork.artworkId),
+      url: isPage
+        ? `${window.location.origin}${artworkPagePath(artwork.artworkId)}`
+        : artworkShareUrl(exhibitionId, artwork.artworkId),
       title: artwork.title,
       text: t('shareArtworkText', { title: artwork.title, artist: artwork.artist }),
     });
@@ -234,11 +253,15 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     setShowMinAmountWarning(false);
   }
 
+  const Heading = isPage ? 'h1' : 'h2';
+
   return (
     <>
     <div
       className={
-        fullscreen
+        isPage
+          ? '@container w-full'
+          : fullscreen
           ? '@container fixed inset-0 z-50 flex bg-brand-50'
           : '@container fixed inset-0 z-50 flex items-center justify-center bg-brand-950/70 p-4 backdrop-blur-sm motion-safe:animate-detail-backdrop-in @3xl:p-8'
       }
@@ -247,7 +270,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
       <div
         onClick={(e) => e.stopPropagation()}
         className={
-          fullscreen
+          isPage
+            ? 'relative flex w-full flex-col @3xl:flex-row @3xl:items-start @3xl:gap-4'
+            : fullscreen
             ? // Portrait (narrow) screens: picture on top, details under it; side by side once wide.
               'relative flex h-full w-full flex-col overflow-hidden bg-brand-50 @xl:flex-row'
             : 'relative flex max-h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-brand-50 shadow-2xl ring-1 ring-brand-950/10 motion-safe:animate-detail-card-in @3xl:h-[min(90%,56rem)] @3xl:flex-row'
@@ -284,14 +309,30 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
               </button>
             </Tooltip>
           )}
-          <Tooltip label={t('artworkDetailClose')} align="end">
-            <button type="button" onClick={onClose} aria-label={t('artworkDetailClose')} className={roundButton}>
-              <CloseIcon className="h-[18px] w-[18px]" />
-            </button>
-          </Tooltip>
+          {onClose && (
+            <Tooltip label={t('artworkDetailClose')} align="end">
+              <button type="button" onClick={onClose} aria-label={t('artworkDetailClose')} className={roundButton}>
+                <CloseIcon className="h-[18px] w-[18px]" />
+              </button>
+            </Tooltip>
+          )}
         </div>
 
+        {/* On the page a plain picture: the zoomable one takes over touch and wheel, which would stop the
+            page from scrolling under it. A tap still opens the zoomable fullscreen viewer. */}
+        {isPage && (
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label={t('artworkDetailZoomLabel')}
+            className="flex h-[55vh] w-full shrink-0 cursor-zoom-in items-center justify-center rounded-xl bg-[radial-gradient(ellipse_at_center,var(--color-brand-900)_0%,var(--color-brand-950)_75%)] p-6 @3xl:sticky @3xl:top-20 @3xl:h-[min(calc(100dvh-7rem),54rem)] @3xl:w-[56%] @3xl:p-10"
+          >
+            <img src={artwork.image} alt={artwork.title} className="max-h-full max-w-full object-contain" />
+          </button>
+        )}
+
         {/* The picture on a dark, softly lit "wall". */}
+        {!isPage && (
         <div
           aria-label={t('artworkDetailZoomLabel')}
           className={`flex shrink-0 flex-col items-center overflow-hidden bg-[radial-gradient(ellipse_at_center,var(--color-brand-900)_0%,var(--color-brand-950)_75%)] ${
@@ -310,10 +351,11 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
             {t(fullscreen ? 'artworkDetailZoomHintTouch' : 'artworkDetailZoomHint')}
           </span>
         </div>
+        )}
 
         <div className="flex min-h-0 flex-1 flex-col">
           <div
-            className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto ${
+            className={`flex min-h-0 flex-1 flex-col gap-6 ${isPage ? '' : 'overflow-y-auto'} ${
               fullscreen ? 'px-5 pb-5 pt-3 @xl:px-8' : 'px-6 pb-6 pt-3 @3xl:px-10 @3xl:pb-8 @3xl:pt-4'
             }`}
           >
@@ -335,13 +377,13 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
               </div>
 
               <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-brand-500">{artwork.artist}</p>
-              <h2
+              <Heading
                 className={`mt-2 font-display leading-[1.15] text-brand-950 ${
                   fullscreen ? 'text-2xl @xl:text-3xl' : 'text-3xl @3xl:text-[2.5rem]'
                 }`}
               >
                 {artwork.title}
-              </h2>
+              </Heading>
               {artwork.year && <p className="mt-2 text-base text-brand-600">{artwork.year}</p>}
 
               {/* Interest signals: views quiet, bidders a soft highlighted tag
@@ -362,6 +404,30 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
                     </span>
                   )}
                 </div>
+              )}
+
+              {/* The way across to the site's other side. */}
+              {onShowIn && artwork.artworkId && (
+                <Link
+                  to={artworkInExhibitionPath(onShowIn.id, artwork.artworkId)}
+                  className="mt-5 flex items-center gap-3 rounded-xl border border-brand-300 bg-white px-4 py-3 text-brand-900 transition-colors hover:border-brand-500 hover:bg-brand-100/60"
+                >
+                  <GalleryIcon className="h-5 w-5 shrink-0 text-brand-600" />
+                  <span className="min-w-0">
+                    <span className="block text-base font-medium">{t('artworkSeeInExhibition')}</span>
+                    <span className="block truncate text-sm text-brand-600">{onShowIn.title}</span>
+                  </span>
+                </Link>
+              )}
+              {!isPage && artwork.artworkId && (
+                <a
+                  href={artworkPagePath(artwork.artworkId)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-block text-sm font-medium text-brand-700 underline underline-offset-4 hover:text-brand-950"
+                >
+                  {t('artworkOpenPage')}
+                </a>
               )}
             </div>
 
@@ -491,7 +557,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
 
           {showFooter && (
             <div
-              className={`shrink-0 border-t border-brand-200/80 bg-brand-100/50 ${
+              className={`shrink-0 border-t border-brand-200/80 ${
+                isPage ? 'sticky bottom-0 bg-brand-100' : 'bg-brand-100/50'
+              } ${
                 fullscreen
                   ? 'px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 @xl:px-8'
                   : 'px-6 py-4 @3xl:px-10 @3xl:py-5'
@@ -606,7 +674,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
     {buyNowOpen && canOffer && (
       <BuyNowModal
         artwork={artwork}
-        exhibitionId={exhibitionId}
+        returnPath={isPage ? artworkPagePath(artwork.artworkId!) : `/exhibition/${exhibitionId}`}
         onClose={() => setBuyNowOpen(false)}
         onConflict={() => void buyNowAvailability.refetch()}
         methods={buyNowAvailability.data?.methods ?? { card: true, bankTransfer: false }}

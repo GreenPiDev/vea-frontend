@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMyFavorites, useSetFavorite, type ApiFavorite } from '../../lib/api/domains/favorites';
 import { HeartIcon } from '../layout/icons';
 import ConfirmModal from '../common/ConfirmModal';
+import { artworkInExhibitionPath, artworkPagePath } from '../../lib/share';
 import { isArtworkSold } from '../../lib/artworkSold';
 
 function formatAmount(amount: number, currency: string): string {
@@ -38,7 +39,13 @@ export default function FavoriteArtworkList() {
             key={favorite.id}
             favorite={favorite}
             onRemove={() => setConfirmRemoveFor(favorite)}
-            onView={() => navigate(`/exhibition/${favorite.exhibitionId}`)}
+            onView={() =>
+              navigate(
+                favorite.exhibitionId
+                  ? artworkInExhibitionPath(favorite.exhibitionId, favorite.artwork.id)
+                  : artworkPagePath(favorite.artwork.id),
+              )
+            }
           />
         ))}
       </ul>
@@ -105,18 +112,16 @@ function FavoriteCard({
         )}
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          {available && exhibitionId ? (
+          {available ? (
             <button
               type="button"
               onClick={onView}
               className="cursor-pointer rounded-md bg-brand-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-800"
             >
-              {t('favoriteViewInExhibition')}
+              {t(exhibitionId ? 'favoriteViewInExhibition' : 'favoriteViewArtwork')}
             </button>
           ) : (
-            <span className="text-xs text-brand-500">
-              {available ? t('favoriteNotInExhibition') : ''}
-            </span>
+            <span />
           )}
           <button
             type="button"

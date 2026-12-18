@@ -252,10 +252,13 @@ export function useRemoveExhibitionArtwork(exhibitionId: string) {
 // viewing, not a user-initiated action — no toast, success or failure.
 export function useRecordArtworkView() {
   return useMutation({
-    mutationFn: ({ exhibitionId, artworkId, sessionId }: { exhibitionId: string; artworkId: string; sessionId: string }) =>
+    mutationFn: ({ exhibitionId, artworkId, sessionId }: { exhibitionId: string | null; artworkId: string; sessionId: string }) =>
       // bidderCount: distinct people who made an offer on the work (optional — older API builds omit it).
       post<{ count: number; bidderCount?: number }>({
-        path: `${Paths.Exhibitions}/${exhibitionId}/artworks/${artworkId}/views`,
+        // null: opened on its own page rather than inside an exhibition.
+        path: exhibitionId
+          ? `${Paths.Exhibitions}/${exhibitionId}/artworks/${artworkId}/views`
+          : `${Paths.Artworks}/${artworkId}/views`,
         payload: { sessionId },
       }),
     meta: { silentToast: true },

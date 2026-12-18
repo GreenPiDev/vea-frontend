@@ -21,6 +21,9 @@ import PullToRefresh from './components/common/PullToRefresh'
 // Landing ilk ekran olduğu için ana pakette; 3D sahne (three.js, R3F, postprocessing) ve panel
 // kendi parçalarında — ana sayfayı açan biri sahne kodunu indirmek zorunda kalmasın.
 const App = lazy(() => import('./App.tsx'))
+// Mağaza tarafı: three.js içermez, sahneden bağımsız parçalar.
+const ArtworkCatalog = lazy(() => import('./pages/ArtworkCatalog.tsx'))
+const ArtworkPage = lazy(() => import('./pages/ArtworkPage.tsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 // iyzico'dan dönüş — sadece ödeme yapan bir alıcının açtığı ekran, kendi parçasında.
 const LegalKvkk = lazy(() => import('./pages/LegalKvkk.tsx'))
@@ -155,6 +158,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/" element={<Landing />} />
               <Route path="/home" element={<App />} />
               <Route path="/exhibition/:id" element={<App />} />
+              <Route path="/artworks" element={<ArtworkCatalog />} />
+              <Route path="/artworks/:id" element={<ArtworkPage />} />
               <Route path="/dashboard/*" element={<Dashboard />} />
               <Route path="/legal/kvkk" element={<LegalKvkk />} />
               <Route path="/payment/result" element={<PaymentResult />} />

@@ -23,6 +23,16 @@ export function artworkShareUrl(
   return `${exhibitionShareUrl(exhibitionId, origin)}?${SHARE_ARTWORK_PARAM}=${encodeURIComponent(artworkId)}`;
 }
 
+/** An artwork's own page on the shop side ("Eserler"). */
+export function artworkPagePath(artworkId: string): string {
+  return `/artworks/${encodeURIComponent(artworkId)}`;
+}
+
+/** The exhibition with the visitor standing in front of the work. */
+export function artworkInExhibitionPath(exhibitionId: string, artworkId: string): string {
+  return artworkShareUrl(exhibitionId, artworkId, '');
+}
+
 /** The `?artwork=` value of a URL search string, or null. */
 export function sharedArtworkIdFromSearch(search: string): string | null {
   const id = new URLSearchParams(search).get(SHARE_ARTWORK_PARAM);

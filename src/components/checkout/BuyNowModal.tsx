@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { Artwork } from '../3d/artworks';
+import type { ArtworkInfo } from '../../lib/artworkInfo';
 import { ApiError } from '../../lib/api/client';
 import {
   useStartBuyNow,
@@ -38,8 +38,9 @@ import { currentIntlLocale } from '../../lib/i18n';
 import { CloseIcon, InfoIcon } from '../layout/icons';
 
 interface BuyNowModalProps {
-  artwork: Artwork;
-  exhibitionId: string;
+  artwork: ArtworkInfo;
+  /** In-app page to offer the buyer after paying on iyzico. */
+  returnPath: string;
   onClose: () => void;
   /** A 409 (someone else is paying / it sold meanwhile) — the card refreshes its availability. */
   onConflict: () => void;
@@ -59,7 +60,7 @@ interface BuyNowModalProps {
  */
 export default function BuyNowModal({
   artwork,
-  exhibitionId,
+  returnPath,
   onClose,
   onConflict,
   methods,
@@ -174,7 +175,7 @@ export default function BuyNowModal({
           }
           setRedirecting(true);
           saveCheckoutReturn({
-            path: `/exhibition/${exhibitionId}`,
+            path: returnPath,
             offerId: started.offerId,
           });
           window.location.assign(started.paymentPageUrl);

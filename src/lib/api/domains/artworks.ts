@@ -58,6 +58,8 @@ export interface ApiArtwork {
   removalRequests?: { id: string; status: 'PENDING'; exhibitionId: string }[];
   /** Present on GET /artworks/:id and GET /exhibitions/:id's artworkLinks[].artwork — true once the artist has recorded an informal artistDecision: 'APPROVED' on some offer for this artwork (see Offer.artistDecision). Sold in practice even though the real Artwork.status/Offer.status may still say otherwise; the backend also rejects new offers once this is true. */
   hasApprovedOffer?: boolean;
+  /** Only on GET /artworks/:id — the live exhibition the work can be seen in, if any. */
+  exhibition?: { id: string; title: string } | null;
   /** Present on GET /artworks/mine and GET /artworks/organization — how many users have favorited this artwork (anonymous count; the artist never learns who). */
   _count?: { favorites: number };
 }
@@ -85,9 +87,40 @@ export function useArtistStats() {
   );
 }
 
+/** A card on the "Eserler" page. */
+export type ApiCatalogArtwork = Pick<
+  ApiArtwork,
+  | 'id'
+  | 'title'
+  | 'artistDisplayName'
+  | 'technique'
+  | 'yearCreated'
+  | 'heightCm'
+  | 'widthCm'
+  | 'category'
+  | 'priceAmount'
+  | 'currency'
+  | 'imageUrl'
+> & {
+  hasApprovedOffer: boolean;
+  /** Roughly what it costs in TRY today (minor units) — only for works priced in another currency. */
+  approxTryAmount?: number | null;
+  exhibition: { id: string; title: string } | null;
+};
+
+// GET /artworks/catalog — public: every work on show, sold ones last.
+export function useArtworkCatalog(params: ListQueryParams) {
+  return useApiGetPaged<ApiCatalogArtwork>(Paths.ArtworksCatalog, [Paths.ArtworksCatalog], params);
+}
+
+// GET /artworks/:id — public; 404s a draft or archived work.
+export function useArtwork(id: string) {
+  return useApiGet<ApiArtwork>(`${Paths.Artworks}/${id}`, [Paths.Artworks, 'detail', id], { retry: false });
+}
+
 // GET /artworks — fully public list (LISTED/IN_EXHIBITION only), no
-// organization scoping. Not currently used by any screen (no general
-// "browse all art" page yet) — kept for that future use.
+// organization scoping. Not used by any screen: the "Eserler" page needs
+// search and paging (useArtworkCatalog).
 export function usePublicArtworks() {
   return useApiGetList<ApiArtwork>(Paths.Artworks);
 }

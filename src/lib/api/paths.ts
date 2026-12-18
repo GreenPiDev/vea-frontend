@@ -21,6 +21,7 @@ export const Paths = {
   ArtistProfileMe: '/artist-profiles/me',
 
   Artworks: '/artworks',
+  ArtworksCatalog: '/artworks/catalog',
   ArtworksMine: '/artworks/mine',
 
   Exhibitions: '/exhibitions',
