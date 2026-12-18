@@ -59,6 +59,10 @@ describe('resolveInvalidationKeys', () => {
     },
   );
 
+  it.each(['QUESTION_ASKED', 'QUESTION_ANSWERED'])('refreshes the question lists on %s', (type) => {
+    expect(resolveInvalidationKeys(notificationEntry, { type })).toContainEqual([Paths.Questions]);
+  });
+
   it('does not refetch offer lists for unrelated notification types', () => {
     const keys = resolveInvalidationKeys(notificationEntry, { type: 'ARTWORK_REMOVAL_REQUESTED' });
     expect(keys).not.toContainEqual([Paths.OffersMineSelling]);

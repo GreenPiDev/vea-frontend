@@ -58,6 +58,7 @@ export default function Login({ onSuccess, autoFocusEmail = true }: LoginProps) 
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState(() => toPhoneValue());
   const [kvkk, setKvkk] = useState(false);
+  const [agreement, setAgreement] = useState(false);
   const [accuracy, setAccuracy] = useState(false);
   const [registrationId, setRegistrationId] = useState('');
   const [code, setCode] = useState('');
@@ -124,6 +125,7 @@ export default function Login({ onSuccess, autoFocusEmail = true }: LoginProps) 
         phone: toE164(phone.countryCode, phone.digits),
         password,
         kvkkAccepted: kvkk,
+        agreementAccepted: agreement,
         accuracyConfirmed: accuracy,
       },
       {
@@ -160,7 +162,7 @@ export default function Login({ onSuccess, autoFocusEmail = true }: LoginProps) 
         return;
       case 'register':
         setShowErrors(true);
-        if (firstName.trim() && lastName.trim() && !phoneError && !passwordError && kvkk && accuracy) sendRegistration();
+        if (firstName.trim() && lastName.trim() && !phoneError && !passwordError && kvkk && agreement && accuracy) sendRegistration();
         return;
       case 'register-code':
         return verifyRegistration.mutate({ registrationId, code, ...context() }, signedIn);
@@ -274,6 +276,21 @@ export default function Login({ onSuccess, autoFocusEmail = true }: LoginProps) 
                 {t('authKvkkLink')}
               </a>
               {t('authKvkkText')}
+            </Checkbox>
+            <Checkbox
+              checked={agreement}
+              onChange={setAgreement}
+              errorKey={showErrors && !agreement ? 'authErrorConsent' : null}
+            >
+              <a
+                href="/Sanal_Sergi_Kullanici_Sozlesmesi.pdf"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium underline underline-offset-2"
+              >
+                {t('authAgreementLink')}
+              </a>
+              {t('authAgreementText')}
             </Checkbox>
             <Checkbox
               checked={accuracy}

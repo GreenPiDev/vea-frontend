@@ -49,6 +49,7 @@ export interface RegisterPayload {
   phone: string;
   password: string;
   kvkkAccepted: boolean;
+  agreementAccepted: boolean;
   accuracyConfirmed: boolean;
 }
 

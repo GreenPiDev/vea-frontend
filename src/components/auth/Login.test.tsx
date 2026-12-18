@@ -71,7 +71,7 @@ describe('Login', () => {
     type('buyNowPhone', '5551112233');
     type('authPasswordLabel', 'Dogru1234');
     press('authRegisterSubmit');
-    expect(screen.getAllByText(t('authErrorConsent'))).toHaveLength(2);
+    expect(screen.getAllByText(t('authErrorConsent'))).toHaveLength(3);
     expect(fetchMock).not.toHaveBeenCalled();
 
     fetchMock.mockResolvedValueOnce(respond(202, { status: 'sent', registrationId: 'reg-1' }));

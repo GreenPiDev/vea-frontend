@@ -13,6 +13,7 @@ import { useMySales, useOrganizationSales } from '../../lib/api/domains/orders';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { orderStage } from '../../lib/orderDisplay';
 import { orderDetailPath, salesPath } from '../../lib/orderRoutes';
+import { questionsPath } from '../../lib/questionRoutes';
 import { BellIcon } from '../layout/icons';
 import ShipReminder from './ShipReminder';
 
@@ -108,6 +109,10 @@ function renderMessage(n: ApiNotification, t: (key: string, opts?: Record<string
       }).format(Number(payload.amount ?? 0) / 100);
       return t('notifArtistPaid', { artworkTitle: payload.artworkTitle, amount });
     }
+    case 'QUESTION_ASKED':
+      return t('notifQuestionAsked', { artworkTitle: payload.artworkTitle });
+    case 'QUESTION_ANSWERED':
+      return t('notifQuestionAnswered', { artworkTitle: payload.artworkTitle });
     case 'ORDER_REFUNDED': {
       const amount = new Intl.NumberFormat(currentIntlLocale(), {
         style: 'currency',
@@ -164,6 +169,11 @@ export default function NotificationBell({ atTop }: NotificationBellProps) {
 
   const handleClick = (n: ApiNotification) => {
     if (!n.readAt) markRead.mutate(n.id);
+    if (n.type === 'QUESTION_ASKED' || n.type === 'QUESTION_ANSWERED') {
+      setOpen(false);
+      navigate(questionsPath(role, n.type === 'QUESTION_ASKED' ? 'answerer' : 'asker'));
+      return;
+    }
     const orderId = soldOrderId(n);
     if (!orderId) return;
     setOpen(false);

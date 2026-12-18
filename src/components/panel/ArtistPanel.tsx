@@ -13,15 +13,16 @@ import MyOrdersList from './orders/MyOrdersList';
 import SalesList from './orders/SalesList';
 import PanelLayout from '../layout/PanelLayout';
 import AccountSettings from './account/AccountSettings';
+import { MyQuestionList, ReceivedQuestionList } from './questions/QuestionList';
 import { useArtistNavItems } from './artistNavItems';
 
 interface ArtistPanelProps {
   onBack: () => void;
 }
 
-type Section = 'profile' | 'artworks' | 'sales' | 'offers' | 'orders' | 'my-offers' | 'stats' | 'favorites' | 'account';
+type Section = 'profile' | 'artworks' | 'sales' | 'offers' | 'orders' | 'my-offers' | 'stats' | 'questions' | 'my-questions' | 'favorites' | 'account';
 
-const SECTIONS: Section[] = ['profile', 'artworks', 'sales', 'offers', 'orders', 'my-offers', 'stats', 'favorites', 'account'];
+const SECTIONS: Section[] = ['profile', 'artworks', 'sales', 'offers', 'orders', 'my-offers', 'stats', 'questions', 'my-questions', 'favorites', 'account'];
 
 export default function ArtistPanel({ onBack }: ArtistPanelProps) {
   const { t } = useTranslation();
@@ -52,6 +53,8 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         section === 'my-offers' ||
         section === 'artworks' ||
         section === 'stats' ||
+        section === 'questions' ||
+        section === 'my-questions' ||
         section === 'favorites' ||
         section === 'account'
       }
@@ -89,6 +92,20 @@ export default function ArtistPanel({ onBack }: ArtistPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('myBuyerOffersTitle')}</h2>
           <BuyerOfferTable />
+        </div>
+      )}
+
+      {section === 'questions' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('receivedQuestionsTitle')}</h2>
+          <ReceivedQuestionList />
+        </div>
+      )}
+
+      {section === 'my-questions' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myQuestionsTitle')}</h2>
+          <MyQuestionList />
         </div>
       )}
 

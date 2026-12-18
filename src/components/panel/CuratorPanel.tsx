@@ -15,6 +15,7 @@ import BankAccountSettings from './BankAccountSettings';
 import RevenuePage from './revenue/RevenuePage';
 import PanelLayout from '../layout/PanelLayout';
 import AccountSettings from './account/AccountSettings';
+import { MyQuestionList, ReceivedQuestionList } from './questions/QuestionList';
 import { useCuratorNavItems } from './curatorNavItems';
 
 interface CuratorPanelProps {
@@ -34,6 +35,8 @@ type Section =
   | 'revenue'
   | 'bank-accounts'
   | 'stats'
+  | 'questions'
+  | 'my-questions'
   | 'favorites'
   | 'account';
 
@@ -50,6 +53,8 @@ const SECTIONS: Section[] = [
   'revenue',
   'bank-accounts',
   'stats',
+  'questions',
+  'my-questions',
   'favorites',
   'account',
 ];
@@ -93,6 +98,8 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         section === 'my-offers' ||
         section === 'removal-requests' ||
         section === 'stats' ||
+        section === 'questions' ||
+        section === 'my-questions' ||
         section === 'favorites' ||
         section === 'account'
       }
@@ -154,6 +161,20 @@ export default function CuratorPanel({ onBack }: CuratorPanelProps) {
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-white">{t('customersTitle')}</h2>
           <CustomerList />
+        </div>
+      )}
+
+      {section === 'questions' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('receivedQuestionsTitle')}</h2>
+          <ReceivedQuestionList />
+        </div>
+      )}
+
+      {section === 'my-questions' && (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-white">{t('myQuestionsTitle')}</h2>
+          <MyQuestionList />
         </div>
       )}
 

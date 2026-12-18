@@ -92,6 +92,15 @@ export function UserIcon({ className }: IconProps) {
   );
 }
 
+export function QuestionIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z" />
+      <path d="M10.8 10a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.5M13 16h.01" />
+    </svg>
+  );
+}
+
 export function PeopleIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className} aria-hidden="true">

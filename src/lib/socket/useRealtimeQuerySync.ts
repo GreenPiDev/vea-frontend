@@ -77,6 +77,9 @@ export const REALTIME_INVALIDATION_MAP: RealtimeInvalidation[] = [
       TRANSFER_AWAITED: [[Paths.Orders]],
       TRANSFER_CANCELLED: [[Paths.Orders]],
       ARTIST_PAID: [[Paths.Orders]],
+      // Artwork questions: "Gelen Sorular" / "Sorularım" and an open artwork card.
+      QUESTION_ASKED: [[Paths.Questions]],
+      QUESTION_ANSWERED: [[Paths.Questions]],
     },
   },
 ];

@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 import { isOfferAmountTooLarge, toMinorUnits } from '../lib/offerAmount';
 import { useBuyNowAvailability } from '../lib/api/domains/checkout';
 import BuyNowModal from './checkout/BuyNowModal';
+import ArtworkQuestions from './questions/ArtworkQuestions';
 
 const STATUS_KEYS: Record<NonNullable<Artwork['status']>, string> = {
   DRAFT: 'statusDraft',
@@ -75,6 +76,9 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   // Anonymous visitor tapped the heart: show the inline login prompt, and once
   // they've signed in (still on this card, no reload) add the artwork for them.
   const [favoriteLoginOpen, setFavoriteLoginOpen] = useState(false);
+
+  // The question form is open. Signed out it starts with a sign-in, and only one sign-in shows at a time.
+  const [asking, setAsking] = useState(false);
 
   const isPurchasable = artwork.artworkId != null;
   const share = useShareLink();
@@ -130,6 +134,7 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
   function handleFavoriteClick() {
     if (!artwork.artworkId) return;
     if (!isAuthenticated) {
+      setAsking(false);
       setFavoriteLoginOpen(true);
       return;
     }
@@ -442,11 +447,24 @@ export default function ArtworkDetailCard({ artwork, exhibitionId, onClose, full
               </p>
             )}
 
-            {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && !favoriteLoginOpen && (
+            {isPurchasable && !isSold && !isOwnArtwork && !isAuthenticated && !favoriteLoginOpen && !asking && (
               <div className="rounded-xl border border-brand-200 bg-white p-4 @3xl:p-5">
                 <p className="mb-3 text-base text-brand-700">{t('artworkDetailLoginPrompt')}</p>
                 <Login autoFocusEmail={false} />
               </div>
+            )}
+
+            {artwork.artworkId && (
+              <ArtworkQuestions
+                key={artwork.artworkId}
+                artworkId={artwork.artworkId}
+                canAsk={!isSold && !isOwnArtwork && user?.role !== 'SUPERADMIN'}
+                asking={asking}
+                onAskingChange={(open) => {
+                  if (open) setFavoriteLoginOpen(false);
+                  setAsking(open);
+                }}
+              />
             )}
 
             {canOffer && myOffer && (
