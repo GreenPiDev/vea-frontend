@@ -6,8 +6,11 @@ import * as THREE from "three";
 
 const WIDTH = 64;
 const HEIGHT = 256;
-/** Metres one repeat covers across / along the grain. */
-export const BRUSHED_TILE: [number, number] = [0.07, 1.1];
+/**
+ * Metres one repeat covers across / along the grain. 7 cm across made ~1 mm streaks: they shimmered at a distance and
+ * read as a hairy comb up close (user feedback 2026-12-18), so the streaks are now ~4× wider.
+ */
+export const BRUSHED_TILE: [number, number] = [0.3, 1.4];
 
 /** Grain values (0..1), row-major. Wraps at both edges; deterministic. */
 export function brushedGrain(width = WIDTH, height = HEIGHT): Float32Array {
@@ -38,7 +41,7 @@ function texture(low: number): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   t.needsUpdate = true;
   return t;
 }
@@ -48,8 +51,9 @@ export function createBrushedSteel(color: string): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color,
     vertexColors: true,
-    map: texture(0.72),
-    roughnessMap: texture(0.6),
+    // Low contrast on purpose: the grain is a hint of brushing, not a pattern (high contrast aliased).
+    map: texture(0.9),
+    roughnessMap: texture(0.82),
     roughness: 0.55,
     metalness: 0.55,
   });

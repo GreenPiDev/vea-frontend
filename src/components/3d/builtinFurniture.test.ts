@@ -19,10 +19,22 @@ function bounds(url: string) {
 
 describe("built-in furniture", () => {
   it("reads kind and size from the URL, clamped; unknown ones are dropped", () => {
-    expect(parseBuiltin(builtinUrl("platform", 3.8, 2.6))).toEqual({ kind: "platform", width: 3.8, depth: 2.6 });
-    expect(parseBuiltin("builtin:bench?w=99&d=x")).toEqual({ kind: "bench", width: 2.6, depth: 0.46 });
+    expect(parseBuiltin(builtinUrl("platform", 3.8, 2.6))).toEqual({ kind: "platform", width: 3.8, depth: 2.6, deck: "oak" });
+    expect(parseBuiltin("builtin:bench?w=99&d=x")).toEqual({ kind: "bench", width: 2.6, depth: 0.46, deck: "oak" });
     expect(parseBuiltin("builtin:throne")).toBeNull();
     expect(isBuiltinFurniture("/furnitures/galeri_banki.glb")).toBe(false);
+  });
+
+  it("a platform's deck is chosen in the URL (oak by default, unknown ones fall back) and changes only its top", () => {
+    expect(builtinUrl("platform", 3.8, 2.6)).toBe("builtin:platform?w=3.8&d=2.6");
+    expect(parseBuiltin(builtinUrl("platform", 3.8, 2.6, "walnut"))?.deck).toBe("walnut");
+    expect(parseBuiltin(builtinUrl("platform", 3.8, 2.6, "concrete"))?.deck).toBe("concrete");
+    expect(parseBuiltin("builtin:platform?w=3&d=2&deck=gold")?.deck).toBe("oak");
+    expect(parseBuiltin("builtin:bench?w=1.6&d=0.46&deck=walnut")?.deck).toBe("oak");
+    const materials = (u: string) => buildBuiltinParts(parseBuiltin(u)!).map((p) => p.material);
+    expect(materials(builtinUrl("platform", 3, 2))).toEqual(["marble", "oak"]);
+    expect(materials(builtinUrl("platform", 3, 2, "walnut"))).toEqual(["marble", "walnut"]);
+    expect(bounds(builtinUrl("platform", 3, 2, "walnut")).box.max.y).toBeCloseTo(PLATFORM_HEIGHT, 5);
   });
 
   it("fills its footprint exactly and stands on the floor", () => {

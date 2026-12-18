@@ -10,10 +10,13 @@ const SURFACES: Record<BuiltinMaterial, { texture: string; color: [number, numbe
   marble: { texture: "Marble016", color: [0.8, 0.8, 0.8], roughness: 1.9 },
   // Read the way the room's floor reads its scans (no sRGB decode), so the deck matches a floor of the same parquet.
   oak: { texture: "WoodFloor051", color: [1, 1, 1], roughness: 1, linear: true },
+  // Dark warm concrete, a platform deck that stands apart from a light parquet floor.
+  concrete: { texture: "Concrete033", color: [1.2, 1.2, 1.2], roughness: 1 },
   // The scan is nearly black; lifted to walnut (linear multipliers).
   walnut: { texture: "Wood051", color: [3.1, 2.35, 1.8], roughness: 1 },
 };
-const MATERIALS_OF: Record<BuiltinPiece["kind"], BuiltinMaterial[]> = { platform: ["marble", "oak"], bench: ["walnut"] };
+const materialsOf = ({ kind, deck }: BuiltinPiece): BuiltinMaterial[] =>
+  kind === "bench" ? ["walnut"] : deck === "marble" ? ["marble"] : ["marble", deck];
 
 /** A piece made in code (builtinFurniture.ts), however many times it's placed: one draw call per material. */
 export default function BuiltinFurniture({ url, placements }: { url: string; placements: FurniturePlacementTransform[] }) {
@@ -22,7 +25,7 @@ export default function BuiltinFurniture({ url, placements }: { url: string; pla
 }
 
 function Piece({ id, piece, placements }: { id: string; piece: BuiltinPiece; placements: FurniturePlacementTransform[] }) {
-  const names = MATERIALS_OF[piece.kind];
+  const names = useMemo(() => materialsOf(piece), [piece]);
   const maps = useTexture(names.flatMap((n) => ["color", "roughness", "normal"].map((m) => `/textures/${SURFACES[n].texture}/${m}.jpg`)));
   // useTexture returns a fresh array per render; the textures themselves are cached.
   const materials = useMemo(

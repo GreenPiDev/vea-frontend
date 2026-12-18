@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { FurnitureDef } from "./furniture";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export type BuiltinMaterial = "marble" | "oak" | "walnut";
+export type BuiltinMaterial = "marble" | "oak" | "walnut" | "concrete";
 export interface BuiltinPart {
   material: BuiltinMaterial;
   geometry: THREE.BufferGeometry;
@@ -19,7 +19,11 @@ export interface BuiltinPiece {
   /** Size along the piece's own x / z (m). */
   width: number;
   depth: number;
+  /** A platform's top surface (default oak, which on a light parquet floor disappears into it); ignored by a bench. */
+  deck: PlatformDeck;
 }
+export type PlatformDeck = "oak" | "walnut" | "marble" | "concrete";
+export const PLATFORM_DECKS: readonly PlatformDeck[] = ["oak", "walnut", "marble", "concrete"];
 
 const SCHEME = "builtin:";
 const LIMITS = {
@@ -29,8 +33,8 @@ const LIMITS = {
 
 export const isBuiltinFurniture = (url: string) => url.startsWith(SCHEME);
 
-export function builtinUrl(kind: BuiltinPiece["kind"], width: number, depth: number): string {
-  return `${SCHEME}${kind}?w=${width}&d=${depth}`;
+export function builtinUrl(kind: BuiltinPiece["kind"], width: number, depth: number, deck: PlatformDeck = "oak"): string {
+  return `${SCHEME}${kind}?w=${width}&d=${depth}${kind === "platform" && deck !== "oak" ? `&deck=${deck}` : ""}`;
 }
 
 /** Parses a piece's URL, sizes clamped; null for an unknown kind. */
@@ -43,7 +47,9 @@ export function parseBuiltin(url: string): BuiltinPiece | null {
     const v = Number(params.get(key));
     return Math.min(Math.max(v > 0 ? v : fallback, lo), hi);
   };
-  return { kind, width: read("w", limits.size[0], limits.width), depth: read("d", limits.size[1], limits.depth) };
+  const deckParam = params.get("deck") as PlatformDeck | null;
+  const deck = kind === "platform" && deckParam && PLATFORM_DECKS.includes(deckParam) ? deckParam : "oak";
+  return { kind, width: read("w", limits.size[0], limits.width), depth: read("d", limits.size[1], limits.depth), deck };
 }
 
 /** One sits this far in from an edge (m), and has about this much of it to oneself. */
@@ -104,9 +110,10 @@ function slab(w: number, h: number, d: number, y: number, round: number, tile: n
 export const PLATFORM_HEIGHT = 0.4;
 const MARBLE_TILE = 1.4;
 const OAK_TILE = 3;
+const CONCRETE_TILE = 2;
 
-/** A marble plinth set back under a thin marble slab, with an oak deck on top. */
-function platformParts(width: number, depth: number): BuiltinPart[] {
+/** A marble plinth set back under a thin marble slab, with a deck on top (oak unless asked otherwise; marble = all stone). */
+function platformParts(width: number, depth: number, deck: PlatformDeck): BuiltinPart[] {
   const recess = Math.min(0.2, Math.min(width, depth) * 0.12);
   const lip = 0.09;
   const plinth = slab(width - 2 * recess, 0.3, depth - 2 * recess, 0, 0.004, MARBLE_TILE);
@@ -116,7 +123,7 @@ function platformParts(width: number, depth: number): BuiltinPart[] {
   top.dispose();
   return [
     { material: "marble", geometry: marble },
-    { material: "oak", geometry: slab(width - 2 * lip, 0.06, depth - 2 * lip, 0.34, 0.006, OAK_TILE) },
+    { material: deck, geometry: slab(width - 2 * lip, 0.06, depth - 2 * lip, 0.34, 0.006, deck === "marble" ? MARBLE_TILE : deck === "concrete" ? CONCRETE_TILE : OAK_TILE) },
   ];
 }
 
@@ -209,6 +216,6 @@ function benchParts(width: number, depth: number): BuiltinPart[] {
 }
 
 /** The piece's parts around its own origin, standing on y = 0. */
-export function buildBuiltinParts({ kind, width, depth }: BuiltinPiece): BuiltinPart[] {
-  return kind === "platform" ? platformParts(width, depth) : benchParts(width, depth);
+export function buildBuiltinParts({ kind, width, depth, deck }: BuiltinPiece): BuiltinPart[] {
+  return kind === "platform" ? platformParts(width, depth, deck) : benchParts(width, depth);
 }
